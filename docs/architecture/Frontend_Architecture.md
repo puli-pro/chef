@@ -43,6 +43,11 @@
     --color-talks: #f2b134;    /* Saffron golden yellow (In Talks) */
     --color-booked: #d83a2b;   /* Paprika crimson red (Finalized) */
     --color-copper: #c97a3e;   /* Burnished tandoor copper */
+
+    /* Dietary Classification Accents */
+    --color-diet-veg: #1f6b45;     /* Pure Vegetarian (Green dot) */
+    --color-diet-nonveg: #d83a2b;  /* Non-Vegetarian (Red triangle) */
+    --color-diet-jain: #f2b134;    /* Jain - No Root Veg/Garlic (Amber leaf) */
   }
 
   body {

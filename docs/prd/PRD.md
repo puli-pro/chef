@@ -33,8 +33,8 @@
 7. [Chef-Centric UX/UI Architecture & Design System](#7-chef-centric-uxui-architecture--design-system)
 8. [End-to-End User Journeys & Workflow Diagrams](#8-end-to-end-user-journeys--workflow-diagrams)
 9. [Technical Architecture & Technology Stack](#9-technical-architecture--technology-stack)
-10. [Unified Production Database Schema (PostgreSQL DDL)](#10-unified-production-database-schema-postgresql-ddl)
-11. [Server Actions & TypeScript Interface Contracts](#11-server-actions--typescript-interface-contracts)
+10. [Data Domain Architecture & Logical Data Models](#10-data-domain-architecture--logical-data-models)
+11. [Functional API & Server Action Specifications](#11-functional-api--server-action-specifications)
 12. [Security, Performance SLAs & Core Web Vitals](#12-security-performance-slas--core-web-vitals)
 13. [Edge Cases, Kitchen Hazards & Exception Workflows](#13-edge-cases-kitchen-hazards--exception-workflows)
 14. [Implementation Sprint Plan & Gherkin Acceptance Criteria](#14-implementation-sprint-plan--gherkin-acceptance-criteria)
@@ -386,6 +386,8 @@ The engine rounds raw decimal requirements into standard wholesale pack units:
 
 ## 7. Chef-Centric UX/UI Architecture & Design System
 
+> **Implementation Note:** For detailed CSS variables, Tailwind v4 tokens, tactile 3D mechanical button styles (`.kbtn`), Framer Motion/GSAP animations, and Next.js 15 component implementations, refer directly to [Frontend_Architecture.md](file:///e:/Chef/docs/architecture/Frontend_Architecture.md).
+
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        CHEF-OS DESIGN SYSTEM                           │
@@ -516,364 +518,80 @@ sequenceDiagram
 
 ---
 
-## 10. Unified Production Database Schema (PostgreSQL DDL)
+## 10. Data Domain Architecture & Logical Data Models
 
-```sql
--- Enable Extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+The CHEF-OS data platform manages multi-tenant catering operations across scheduling, customer intake, multi-date menus, and commercial procurement.
 
--- Enum Definitions
-CREATE TYPE booking_phase_enum AS ENUM ('vacant', 'in_talks', 'finalized', 'completed', 'cancelled');
-CREATE TYPE service_mode_enum AS ENUM ('buffet_self_service', 'plated_thali', 'live_food_counters');
-CREATE TYPE meal_session_type_enum AS ENUM ('breakfast', 'lunch', 'high_tea_snacks', 'dinner', 'midnight_counter');
-CREATE TYPE ingredient_category_enum AS ENUM ('produce_vegetables', 'dry_groceries_grains', 'dairy_cold_storage', 'meat_seafood', 'spices_condiments', 'oils_fats', 'packaging_gas');
-CREATE TYPE unit_type_enum AS ENUM ('kg', 'g', 'liter', 'ml', 'piece', 'bunch', 'packet', 'tin_15l', 'sack_25kg', 'sack_50kg', 'cylinder_19kg');
+> **Implementation Note:** For the complete production PostgreSQL DDL migrations (13 tables, custom enums, compound indexes, triggers, and Row Level Security policies) and declarative Prisma ORM schema models, refer directly to [Backend_Architecture.md#4-database-architecture](file:///e:/Chef/docs/architecture/Backend_Architecture.md#4-database-architecture) and [Backend_Architecture.md#13-declarative-prisma-data-models-schemaprisma](file:///e:/Chef/docs/architecture/Backend_Architecture.md#13-declarative-prisma-data-models-schemaprisma).
 
--- 1. Organizations (Catering Enterprises)
-CREATE TABLE organizations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    business_name VARCHAR(255) NOT NULL,
-    owner_name VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(32) UNIQUE NOT NULL,
-    whatsapp_api_connected BOOLEAN DEFAULT FALSE,
-    default_currency VARCHAR(8) DEFAULT 'INR',
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+### 10.1 Logical Entity Relationship Overview
 
--- 2. Chefs & Kitchen Staff
-CREATE TABLE chefs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    full_name VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(32) NOT NULL,
-    preferred_language VARCHAR(10) DEFAULT 'hi',
-    is_master_chef BOOLEAN DEFAULT TRUE,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 3. Chef Availability Calendar Schedule
-CREATE TABLE chef_calendar_schedules (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    chef_id UUID NOT NULL REFERENCES chefs(id) ON DELETE CASCADE,
-    schedule_date DATE NOT NULL,
-    booking_phase booking_phase_enum NOT NULL DEFAULT 'vacant',
-    event_id UUID,
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    CONSTRAINT unique_chef_date UNIQUE (chef_id, schedule_date)
-);
-
--- 4. Customers
-CREATE TABLE customers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    full_name VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(32) NOT NULL,
-    alternate_phone VARCHAR(32),
-    preferred_languages TEXT[] DEFAULT ARRAY['hi', 'en'],
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 5. Events (Multi-Date & Macro Route Capable)
-CREATE TABLE events (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE RESTRICT,
-    assigned_chef_id UUID NOT NULL REFERENCES chefs(id) ON DELETE RESTRICT,
-    event_name VARCHAR(255) NOT NULL,
-    start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
-    booking_phase booking_phase_enum NOT NULL DEFAULT 'in_talks',
-    total_guest_count INT NOT NULL CHECK (total_guest_count > 0),
-    venue_address TEXT NOT NULL,
-    venue_landmark VARCHAR(255),
-    geo_latitude NUMERIC(10, 7),
-    geo_longitude NUMERIC(10, 7),
-    macro_route_corridor TEXT,
-    service_mode service_mode_enum DEFAULT 'buffet_self_service',
-    dietary_tags TEXT[] DEFAULT ARRAY['pure_vegetarian'],
-    safety_buffer_percentage NUMERIC(5, 3) DEFAULT 0.050,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 6. Event Meal Sessions (Multi-Date Session Subdivisions)
-CREATE TABLE event_meal_sessions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-    session_date DATE NOT NULL,
-    session_type meal_session_type_enum NOT NULL,
-    expected_adults INT NOT NULL CHECK (expected_adults >= 0),
-    expected_children INT DEFAULT 0 CHECK (expected_children >= 0),
-    start_time TIME,
-    special_notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    CONSTRAINT unique_event_session UNIQUE (event_id, session_date, session_type)
-);
-
--- 7. Ingredients Catalog
-CREATE TABLE ingredients (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    canonical_name VARCHAR(255) NOT NULL,
-    vernacular_names JSONB DEFAULT '{}'::jsonb,
-    category ingredient_category_enum NOT NULL,
-    standard_unit unit_type_enum NOT NULL DEFAULT 'kg',
-    commercial_pack_type unit_type_enum DEFAULT 'kg',
-    commercial_pack_size NUMERIC(10, 2) DEFAULT 1.00,
-    yield_factor NUMERIC(5, 3) NOT NULL DEFAULT 1.000,
-    wastage_percentage NUMERIC(5, 3) NOT NULL DEFAULT 0.000,
-    default_cost_per_unit NUMERIC(10, 2) DEFAULT 0.00,
-    image_url TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 8. Dishes Catalog
-CREATE TABLE dishes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    name VARCHAR(255) NOT NULL,
-    vernacular_names JSONB DEFAULT '{}'::jsonb,
-    course_category VARCHAR(64) NOT NULL,
-    base_serving_benchmark INT NOT NULL DEFAULT 10,
-    instructions TEXT,
-    image_url TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 9. Dish Ingredients Junction Table
-CREATE TABLE dish_ingredients (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    dish_id UUID NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
-    ingredient_id UUID NOT NULL REFERENCES ingredients(id) ON DELETE RESTRICT,
-    base_quantity NUMERIC(10, 3) NOT NULL,
-    unit unit_type_enum NOT NULL,
-    prep_notes VARCHAR(255),
-    CONSTRAINT unique_dish_ingredient UNIQUE (dish_id, ingredient_id)
-);
-
--- 10. Session Menu Items (Dishes booked for a specific session)
-CREATE TABLE session_menu_items (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    session_id UUID NOT NULL REFERENCES event_meal_sessions(id) ON DELETE CASCADE,
-    dish_id UUID NOT NULL REFERENCES dishes(id) ON DELETE RESTRICT,
-    custom_serving_override NUMERIC(10, 2),
-    CONSTRAINT unique_session_dish UNIQUE (session_id, dish_id)
-);
-
--- 11. Market Vendors (Phase 2 Vendor Routing)
-CREATE TABLE vendors (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    vendor_name VARCHAR(255) NOT NULL,
-    specialty_category ingredient_category_enum NOT NULL,
-    phone_number VARCHAR(32) NOT NULL,
-    market_location VARCHAR(255),
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 12. Grocery Procurement Checklists (Phase 2 Offline Checklist)
-CREATE TABLE grocery_checklists (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-    ingredient_id UUID NOT NULL REFERENCES ingredients(id) ON DELETE RESTRICT,
-    vendor_id UUID REFERENCES vendors(id) ON DELETE SET NULL,
-    calculated_exact_quantity NUMERIC(12, 3) NOT NULL,
-    recommended_procure_quantity NUMERIC(12, 3) NOT NULL,
-    unit unit_type_enum NOT NULL,
-    is_purchased BOOLEAN DEFAULT FALSE,
-    purchased_at TIMESTAMPTZ,
-    purchased_by UUID REFERENCES chefs(id) ON DELETE SET NULL,
-    actual_unit_price NUMERIC(10, 2),
-    CONSTRAINT unique_event_grocery_item UNIQUE (event_id, ingredient_id)
-);
-
--- 13. Automated 48-Hour Reminder Dispatch Queue
-CREATE TABLE scheduled_reminders (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-    recipient_type VARCHAR(16) NOT NULL, -- 'chef' or 'customer'
-    recipient_phone VARCHAR(32) NOT NULL,
-    scheduled_for TIMESTAMPTZ NOT NULL,
-    notification_type VARCHAR(32) NOT NULL, -- '48h_chef_route_reminder'
-    message_payload TEXT NOT NULL,
-    is_dispatched BOOLEAN DEFAULT FALSE,
-    dispatched_at TIMESTAMPTZ,
-    dispatch_status VARCHAR(32) DEFAULT 'pending'
-);
-
--- Enable Row Level Security (RLS)
-ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE chefs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE chef_calendar_schedules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE event_meal_sessions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE vendors ENABLE ROW LEVEL SECURITY;
-ALTER TABLE grocery_checklists ENABLE ROW LEVEL SECURITY;
-
--- Tenant Isolation Policies
-CREATE POLICY org_isolation_events ON events
-    FOR ALL USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
-
-CREATE POLICY org_isolation_calendar ON chef_calendar_schedules
-    FOR ALL USING (chef_id IN (SELECT id FROM chefs WHERE organization_id = (auth.jwt() ->> 'organization_id')::uuid));
 ```
+organizations ──< chefs ──< chef_calendar_schedules
+      │
+      ├──< customers
+      │
+      └──< events ──< event_meal_sessions ──< session_menu_items >── dishes
+                │                                                        │
+                └──< grocery_checklists >── ingredients <── dish_ingredients
+                │
+                └──< scheduled_reminders
+                │
+                └──< vendors
+```
+
+### 10.2 Domain Entity Responsibilities
+
+| Entity | Domain Role | Key Attributes & Constraints | Business Lifecycle / State Machine |
+|---|---|---|---|
+| **`organizations`** | Catering business tenant | `id`, `business_name`, `owner_phone`, `currency` | Root tenant for multi-tenant Row Level Security (RLS). |
+| **`chefs`** | Head chefs & kitchen staff | `id`, `org_id`, `full_name`, `phone_number`, `is_master` | Assigned to events; receives automated WhatsApp route reminders. |
+| **`chef_calendar_schedules`** | Availability date ledger | `id`, `chef_id`, `schedule_date`, `booking_phase` | `vacant` → `in_talks` → `finalized` → `completed`. |
+| **`customers`** | Banquet hosts & wedding clients | `id`, `org_id`, `full_name`, `phone_number`, `languages` | Captures vernacular preferences for translated ingredient lists. |
+| **`events`** | Multi-day catering bookings | `id`, `org_id`, `customer_id`, `dates`, `venue_gps` | Connects intake details, macro highway route, and all sessions. |
+| **`event_meal_sessions`** | Specific meal services | `id`, `event_id`, `session_date`, `type`, `headcounts` | Subdivides days into Breakfast, Lunch, High Tea, Dinner. |
+| **`dishes`** | Master recipe catalog | `id`, `name`, `course_category`, `base_serving_benchmark` | Categorized by course for menu cannibalization scaling. |
+| **`ingredients`** | Raw materials & staples | `id`, `canonical_name`, `yield_factor`, `wastage_pct` | Basis for mathematical raw weight scaling and pack quantization. |
+| **`dish_ingredients`** | Recipe bill of materials | `dish_id`, `ingredient_id`, `base_quantity`, `unit` | Ratios normalized per base serving benchmark (e.g. 100 pax). |
+| **`session_menu_items`** | Dishes assigned to meals | `session_id`, `dish_id`, `custom_serving_override` | Represents the chosen menu for each specific event session. |
+| **`scheduled_reminders`** | 48-Hour reminder queue | `event_id`, `scheduled_for`, `macro_route`, `status` | `pending` → `sent` → `failed`. Swept hourly by `pg_cron`. |
+| **`vendors`** | Wholesale market suppliers | `org_id`, `vendor_name`, `category`, `phone_number` | Segregated procurement routing (Mandi, Kirana, Dairy, Meat). |
+| **`grocery_checklists`** | Procurement audit slip | `event_id`, `ingredient_id`, `quantities`, `is_purchased` | Shared real-time checklist for market runners and kitchen stock. |
 
 ---
 
-## 11. Server Actions & TypeScript Interface Contracts
+## 11. Functional API & Server Action Specifications
 
-```typescript
-// types/catering.ts
+CHEF-OS mutative operations are executed as transactional Server Actions, ensuring data consistency and immediate mobile client feedback.
 
-export type BookingPhase = 'vacant' | 'in_talks' | 'finalized' | 'completed' | 'cancelled';
-export type UnitType = 'kg' | 'g' | 'liter' | 'ml' | 'piece' | 'bunch' | 'packet' | 'tin_15l' | 'sack_25kg' | 'sack_50kg';
+> **Implementation Note:** For the complete TypeScript Server Action implementation source code, Zod runtime validation schemas, and Meta WhatsApp Cloud API webhooks, refer directly to [Backend_Architecture.md#14-api-design-server-action-contracts--validation-schemas](file:///e:/Chef/docs/architecture/Backend_Architecture.md#14-api-design-server-action-contracts--validation-schemas) and [Backend_Architecture.md#15-meta-whatsapp-cloud-api-webhook--inbound-handler](file:///e:/Chef/docs/architecture/Backend_Architecture.md#15-meta-whatsapp-cloud-api-webhook--inbound-handler).
 
-export interface CalculatedItem {
-  ingredientId: string;
-  name: string;
-  vernacularName: string;
-  category: string;
-  exactQuantity: number;
-  roundedCommercialQuantity: number;
-  unit: UnitType;
-  commercialPackDescription: string;
-}
+### 11.1 Functional Operation Contracts
 
-export interface MultiDateCalculationResult {
-  eventId: string;
-  eventName: string;
-  customerName: string;
-  customerPhone: string;
-  dateRange: { start: string; end: string };
-  totalSessions: number;
-  categories: Record<string, CalculatedItem[]>;
-  totalEstimatedCost: number;
-}
-```
+#### 1. `checkAndHoldCalendarDates` (Feature 1: Availability Engine)
+* **Functional Scope:** Queries target date range for conflicting `FINALIZED` bookings. If dates are free, creates a tentative `IN_TALKS` hold with an expiration timestamp. If finalized conflict exists, blocks action and returns colliding event details.
+* **Input Parameters:** `businessId: UUID`, `startDate: Date`, `endDate: Date`, `customerId: UUID`, `eventName: string`.
+* **Output Payload:** `{ success: boolean, eventId?: UUID, conflictDetails?: { eventName: string, date: string } }`.
 
-```typescript
-// server/actions/calculate-and-dispatch-customer.ts
-'use server';
+#### 2. `registerCustomerIntake` (Feature 2: Banquet Guestbook Ledger)
+* **Functional Scope:** Upserts customer profile by verified phone number, creates an event record with multi-date duration, venue GPS, and headcounts, and schedules the 48-hour prior travel reminder in `scheduled_reminders`.
+* **Input Parameters:** `businessId: UUID`, `customer: { fullName, phone, altPhone, preferredLanguages }`, `event: { eventName, dates, guestCount, venueAddress, landmark }`.
+* **Output Payload:** `{ success: boolean, customerId: UUID, eventId: UUID }`.
 
-import { db } from '@/lib/db';
-import { whatsappGateway } from '@/lib/whatsapp';
-import { MultiDateCalculationResult, CalculatedItem } from '@/types/catering';
+#### 3. `saveSessionMenuDishes` (Feature 3: Multi-Date Menu Plater)
+* **Functional Scope:** Attaches selected dishes to specified meal sessions (Breakfast, Lunch, Dinner). Validates that dish courses meet catering balance guidelines.
+* **Input Parameters:** `eventId: UUID`, `sessionId: UUID`, `dishIds: UUID[]`.
+* **Output Payload:** `{ success: boolean, totalDishesSelected: number }`.
 
-export async function calculateAndDispatchCustomerWhatsApp(
-  eventId: string
-): Promise<{ success: boolean; error?: string; whatsappMessageId?: string }> {
-  try {
-    // 1. Fetch Event with all Multi-Date Sessions and Dishes
-    const event = await db.events.findUnique({
-      where: { id: eventId },
-      include: {
-        customer: true,
-        sessions: {
-          include: {
-            menuItems: {
-              include: {
-                dish: {
-                  include: { dishIngredients: { include: { ingredient: true } } }
-                }
-              }
-            }
-          }
-        }
-      }
-    });
+#### 4. `calculateAndDispatchIngredients` (Feature 4: AI Scaling & Customer WhatsApp)
+* **Functional Scope:** Aggregates ingredients across all sessions in a multi-date booking, applies buffet cannibalization factors ($\gamma$) and ingredient yield/wastage coefficients, rounds to commercial pack sizes, formats a localized message in the customer's preferred language, and transmits via Meta WhatsApp Cloud API.
+* **Input Parameters:** `eventId: UUID`.
+* **Output Payload:** `{ success: boolean, whatsappMessageId?: string, aggregatedItemCount: number, error?: string }`.
 
-    if (!event) throw new Error('Event not found');
-
-    // 2. Cross-Session Multi-Date Deduplication Map
-    const aggregatedIngredients = new Map<string, CalculatedItem>();
-
-    for (const session of event.sessions) {
-      const sessionHeadcount = session.expectedAdults + (session.expectedChildren * 0.5);
-      const serviceMultiplier = event.serviceMode === 'buffet_self_service' ? 1.15 : 1.0;
-      const effectiveSessionGuests = sessionHeadcount * serviceMultiplier;
-
-      // Group dishes by course for cannibalization
-      const courseCounts: Record<string, number> = {};
-      session.menuItems.forEach(item => {
-        const cat = item.dish.courseCategory;
-        courseCounts[cat] = (courseCounts[cat] || 0) + 1;
-      });
-
-      for (const menuItem of session.menuItems) {
-        const dish = menuItem.dish;
-        const itemsInCourse = courseCounts[dish.courseCategory] || 1;
-        const gamma = dish.courseCategory === 'main_curry' ? 0.45 : 0.60;
-        const diversityFactor = Math.max(0.35, (1 + (itemsInCourse - 1) * gamma) / itemsInCourse);
-        
-        const effectivePortions = effectiveSessionGuests * diversityFactor;
-        const scalingMultiplier = effectivePortions / dish.baseServingBenchmark;
-
-        for (const recipeItem of dish.dishIngredients) {
-          const ing = recipeItem.ingredient;
-          const baseQty = Number(recipeItem.baseQuantity);
-          const yieldFactor = Number(ing.yieldFactor) || 1.0;
-          const wastage = Number(ing.wastagePercentage) || 0.0;
-          const buffer = Number(event.safetyBufferPercentage) || 0.05;
-
-          const rawReq = (baseQty * scalingMultiplier) * (1 / yieldFactor) * (1 + wastage) * (1 + buffer);
-
-          if (!aggregatedIngredients.has(ing.id)) {
-            aggregatedIngredients.set(ing.id, {
-              ingredientId: ing.id,
-              name: ing.canonicalName,
-              vernacularName: (ing.vernacularNames as Record<string, string>)?.[event.customer.preferredLanguages[0] || 'hi'] || ing.canonicalName,
-              category: ing.category,
-              exactQuantity: 0,
-              roundedCommercialQuantity: 0,
-              unit: ing.standardUnit as any,
-              commercialPackDescription: ''
-            });
-          }
-
-          const existing = aggregatedIngredients.get(ing.id)!;
-          existing.exactQuantity += rawReq;
-        }
-      }
-    }
-
-    // 3. Round to Commercial Units & Format WhatsApp Message
-    let messageBody = `🍽️ *${event.eventName.toUpperCase()}*\n`;
-    messageBody += `Namaste *${event.customer.fullName}*,\nHere is your verified Ingredient Requirement List:\n`;
-    messageBody += `📅 *Dates:* ${event.startDate} to ${event.endDate}\n`;
-    messageBody += `📍 *Venue:* ${event.venueAddress}\n----------------------------------\n\n`;
-
-    const categoryGroups: Record<string, string[]> = {};
-
-    aggregatedIngredients.forEach(item => {
-      item.exactQuantity = Math.round(item.exactQuantity * 100) / 100;
-      item.roundedCommercialQuantity = Math.ceil(item.exactQuantity);
-
-      if (!categoryGroups[item.category]) categoryGroups[item.category] = [];
-      categoryGroups[item.category].push(`• ${item.name} (${item.vernacularName}): *${item.roundedCommercialQuantity} ${item.unit}*`);
-    });
-
-    for (const [category, items] of Object.entries(categoryGroups)) {
-      messageBody += `📦 *${category.replace('_', ' ').toUpperCase()}*\n`;
-      messageBody += items.join('\n') + '\n\n';
-    }
-
-    messageBody += `----------------------------------\n💡 Please ensure vegetables and dairy arrive before 6:00 AM on ${event.startDate}.`;
-
-    // 4. Dispatch via WhatsApp Cloud API Gateway
-    const response = await whatsappGateway.sendMessage({
-      to: event.customer.phoneNumber,
-      body: messageBody
-    });
-
-    return { success: true, whatsappMessageId: response.messageId };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
+#### 5. `trigger48HourTravelGuidance` (Feature 5: Chef Route Reminder)
+* **Functional Scope:** Evaluates events occurring within the next 48 hours. Calls Google Maps Directions API, strips turn-by-turn minutiae, isolates the main State/National highway corridor and key bypass town, and sends an automated reminder pass to the Chef's WhatsApp with a 1-tap navigation deep-link.
+* **Input Parameters:** `eventId: UUID` (triggered automatically via `pg_cron` worker or manual test trigger).
+* **Output Payload:** `{ success: boolean, highwayCorridor: string, mapsDeepLink: string, sentAt: Date }`.
 ```
 
 ---
