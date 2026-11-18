@@ -1,0 +1,55 @@
+# CHEF-OS
+
+> **Automated Catering, Schedule & Ingredient Logistics Platform**  
+> Version 2.0.0 — Artisanal Chef Experience
+
+## What is CHEF-OS?
+
+CHEF-OS is an intelligent web platform for independent chefs and catering businesses. It manages chef availability calendars, captures multi-day customer event bookings, builds cross-date menus, and uses AI to calculate precise ingredient requirements — then sends everything directly to the customer via WhatsApp.
+
+## Quick Links
+
+- **Product Requirements Document (PRD):** [`docs/prd/PRD.md`](docs/prd/PRD.md)
+- **UI Design Architecture:** [`docs/design-research/Frontend_designs.md`](docs/design-research/Frontend_designs.md)
+- **UI Inspiration Reference:** [`docs/design-research/inspiration_site.html`](docs/design-research/inspiration_site.html)
+
+## Feature Priority
+
+| Phase | Features |
+|---|---|
+| **Phase 1 (MVP — Build First)** | Chef Calendar · Customer Intake · Multi-Date Menu Builder · AI Ingredient Calculator + Customer WhatsApp Dispatch · 48-Hour Route Reminder |
+| **Phase 2 (GA Expansion)** | Vendor Routing · Offline PWA · Low-Literacy UI Mode · Margin Simulator · Printable PDFs · 3D Buffet Visualizer |
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Next.js 15 (App Router) · React 19 · TypeScript 5.6 |
+| **Styling & Animation** | Tailwind CSS v4 · GSAP · Framer Motion |
+| **3D (Phase 2)** | Three.js · React Three Fiber (R3F) |
+| **Backend & Database** | Supabase (PostgreSQL 16 + RLS + Realtime) |
+| **AI & Voice** | Vercel AI SDK · OpenAI Whisper |
+| **Notifications** | WhatsApp Business Cloud API (Meta Graph) |
+| **Offline** | Serwist / Workbox · IndexedDB (Dexie.js) |
+
+## Git Version Control
+
+| Tag | Description |
+|---|---|
+| `v1.0.0` | Initial PRD — comprehensive catering & ingredient logistics engine |
+| `v1.1.0` | Priority features — Calendar, Intake, WhatsApp, 48h Reminders |
+| `v2.0.0` | Master Unified Specification — Phase 1 MVP + Phase 2 GA |
+
+```bash
+# View history of any file
+git log --oneline docs/prd/PRD.md
+
+# Compare two versions
+git diff v1.0.0 v2.0.0 docs/prd/PRD.md
+
+# Restore a file to a previous version
+git checkout v1.0.0 -- docs/prd/PRD.md
+
+# See what changed between commits
+git show v1.1.0:docs/prd/PRD.md
+```

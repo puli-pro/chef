@@ -20,3 +20,6 @@ Thumbs.db
 *.swo
 .vscode/
 .idea/
+
+# Research / Scratch files (kept in repo but excluded from builds)
+# docs/design-research/*.html is intentionally tracked
