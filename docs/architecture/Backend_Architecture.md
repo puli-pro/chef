@@ -604,3 +604,421 @@ e:/Chef/
     │       └── maps.ts
     └── migrations/                ← Supabase SQL migrations
 ```
+
+
+---
+
+## 13. Declarative Prisma Data Models (`schema.prisma`)
+
+```prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+enum BookingStatus {
+  VACANT
+  IN_TALKS
+  FINALIZED
+  CANCELLED
+}
+
+enum ServiceMode {
+  BUFFET_SELF_SERVICE
+  BUFFET_PORTIONED
+  SIT_DOWN_TRADITIONAL_THALI
+  COCKTAIL_FINGER_FOOD
+}
+
+enum MealSessionType {
+  BREAKFAST
+  LUNCH
+  HIGH_TEA
+  DINNER
+  LATE_NIGHT_SNACK
+}
+
+enum CourseCategory {
+  WELCOME_DRINK
+  APPETIZER
+  MAIN_CURRY
+  DAL_LENTILS
+  RICE_BIRYANI
+  BREAD_ROTI
+  DESSERT_MITHAI
+  CONDIMENT
+}
+
+enum IngredientCategory {
+  VEGETABLES
+  DAIRY_PANEER
+  GROCERY_GRAINS
+  SPICES_MASALA
+  OILS_GHEE
+  PACKAGING_DISPOSABLES
+}
+
+enum MeasurementUnit {
+  KG
+  GRAMS
+  LITERS
+  ML
+  PIECES
+  TIN_15KG
+  BAG_50KG
+  BUNCH
+}
+
+model CateringBusiness {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessName    String   @db.VarChar(255)
+  ownerPhone      String   @unique @db.VarChar(20)
+  gstNumber       String?  @db.VarChar(50)
+  city            String   @db.VarChar(100)
+  baseLocationGps Json?    // { lat: number, lng: number }
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users       User[]
+  customers   Customer[]
+  dishes      Dish[]
+  ingredients Ingredient[]
+  events      Event[]
+
+  @@map("catering_businesses")
+}
+
+model User {
+  id           String           @id @default(uuid()) @db.Uuid
+  businessId   String           @db.Uuid
+  supabaseUid  String           @unique @db.Uuid
+  fullName     String           @db.VarChar(255)
+  phoneNumber  String           @db.VarChar(20)
+  role         String           @default("CHEF") // OWNER, CHEF, STORE_KEEPER
+  createdAt    DateTime         @default(now())
+
+  business     CateringBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("users")
+}
+
+model Customer {
+  id                 String           @id @default(uuid()) @db.Uuid
+  businessId         String           @db.Uuid
+  fullName           String           @db.VarChar(255)
+  phoneNumber        String           @db.VarChar(20)
+  alternatePhone     String?          @db.VarChar(20)
+  preferredLanguages String[]         @default(["hi"])
+  createdAt          DateTime         @default(now())
+
+  business           CateringBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  events             Event[]
+
+  @@index([businessId, phoneNumber])
+  @@map("customers")
+}
+
+model Event {
+  id                     String           @id @default(uuid()) @db.Uuid
+  businessId             String           @db.Uuid
+  customerId             String           @db.Uuid
+  eventName              String           @db.VarChar(255)
+  startDate              DateTime         @db.Date
+  endDate                DateTime         @db.Date
+  status                 BookingStatus    @default(IN_TALKS)
+  expectedGuests         Int
+  venueAddress           String           @db.Text
+  venueGps               Json?            // { lat: number, lng: number }
+  serviceMode            ServiceMode      @default(BUFFET_SELF_SERVICE)
+  safetyBufferPercentage Decimal          @default(0.05) @db.Decimal(4, 2)
+  notes                  String?          @db.Text
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  business               CateringBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer               Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  sessions               EventSession[]
+  reminders              EventReminder[]
+
+  @@index([businessId, startDate, endDate])
+  @@index([status])
+  @@map("events")
+}
+
+model EventSession {
+  id               String          @id @default(uuid()) @db.Uuid
+  eventId          String          @db.Uuid
+  sessionDate      DateTime        @db.Date
+  sessionType      MealSessionType
+  sessionStartTime String          @db.VarChar(10) // "19:30"
+  expectedAdults   Int
+  expectedChildren Int             @default(0)
+
+  event            Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  menuItems        SessionMenu[]
+
+  @@index([eventId, sessionDate])
+  @@map("event_sessions")
+}
+
+model Dish {
+  id                  String             @id @default(uuid()) @db.Uuid
+  businessId          String             @db.Uuid
+  name                String             @db.VarChar(255)
+  courseCategory      CourseCategory
+  baseServingBenchmark Int               @default(100)
+  createdAt           DateTime           @default(now())
+
+  business            CateringBusiness   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  dishIngredients     DishIngredient[]
+  sessionMenus        SessionMenu[]
+
+  @@index([businessId, courseCategory])
+  @@map("dishes")
+}
+
+model Ingredient {
+  id                String             @id @default(uuid()) @db.Uuid
+  businessId        String             @db.Uuid
+  canonicalName     String             @db.VarChar(255)
+  vernacularNames   Json               // { hi: "à¤ªà¤¨à¥€à¤°", te: "à°ªà°¨à±€à°°à±" }
+  category          IngredientCategory
+  standardUnit      MeasurementUnit
+  yieldFactor       Decimal            @default(1.0) @db.Decimal(5, 3)
+  wastagePercentage Decimal            @default(0.0) @db.Decimal(5, 3)
+  createdAt         DateTime           @default(now())
+
+  business          CateringBusiness   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  dishIngredients   DishIngredient[]
+
+  @@index([businessId, category])
+  @@map("ingredients")
+}
+
+model DishIngredient {
+  id           String      @id @default(uuid()) @db.Uuid
+  dishId       String      @db.Uuid
+  ingredientId String      @db.Uuid
+  baseQuantity Decimal     @db.Decimal(10, 3)
+
+  dish         Dish        @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient  @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@unique([dishId, ingredientId])
+  @@map("dish_ingredients")
+}
+
+model SessionMenu {
+  id        String       @id @default(uuid()) @db.Uuid
+  sessionId String       @db.Uuid
+  dishId    String       @db.Uuid
+
+  session   EventSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  dish      Dish         @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, dishId])
+  @@map("session_menus")
+}
+
+model EventReminder {
+  id                 String    @id @default(uuid()) @db.Uuid
+  eventId            String    @db.Uuid
+  scheduledFor       DateTime  @db.Timestamp
+  sentAt             DateTime? @db.Timestamp
+  status             String    @default("PENDING") // PENDING, SENT, FAILED
+  macroRouteSummary  String?   @db.Text
+  googleMapsDeepLink String?   @db.Text
+  whatsappMessageId  String?   @db.VarChar(255)
+
+  event              Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledFor, status])
+  @@map("event_reminders")
+}
+```
+
+---
+
+## 14. API Design, Server Action Contracts & Validation Schemas
+
+All client-to-server operations use strictly typed Next.js Server Actions with Zod runtime validation:
+
+### 14.1 Calendar Booking & Collision Check Action
+```typescript
+// src/server/schemas/calendar-schema.ts
+import { z } from 'zod';
+
+export const CreateHoldBookingSchema = z.object({
+  customerId: z.string().uuid(),
+  eventName: z.string().min(3).max(100),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid Date format (YYYY-MM-DD)'),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid Date format (YYYY-MM-DD)'),
+  expectedGuests: z.number().int().positive().max(50000),
+  venueAddress: z.string().min(5),
+  status: z.enum(['IN_TALKS', 'FINALIZED']).default('IN_TALKS'),
+});
+
+export type CreateHoldBookingInput = z.infer<typeof CreateHoldBookingSchema>;
+```
+
+```typescript
+// src/server/actions/calendar-actions.ts
+'use server';
+
+import { db } from '@/lib/db';
+import { CreateHoldBookingSchema, CreateHoldBookingInput } from '@/server/schemas/calendar-schema';
+import { revalidatePath } from 'next/cache';
+
+export async function createHoldBooking(businessId: string, input: CreateHoldBookingInput) {
+  const parsed = CreateHoldBookingSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const { customerId, eventName, startDate, endDate, expectedGuests, venueAddress, status } = parsed.data;
+
+  // Collision detection: Check if date is already finalized
+  const conflict = await db.event.findFirst({
+    where: {
+      businessId,
+      status: 'FINALIZED',
+      OR: [
+        { startDate: { lte: new Date(endDate) }, endDate: { gte: new Date(startDate) } }
+      ]
+    }
+  });
+
+  if (conflict) {
+    return {
+      success: false,
+      error: `Date range conflicts with finalized event: ${conflict.eventName}`
+    };
+  }
+
+  const newEvent = await db.event.create({
+    data: {
+      businessId,
+      customerId,
+      eventName,
+      startDate: new Date(startDate),
+      endDate: new Date(endDate),
+      expectedGuests,
+      venueAddress,
+      status,
+      // Automatically register 48-hour prior reminder
+      reminders: {
+        create: {
+          scheduledFor: new Date(new Date(startDate).getTime() - 48 * 60 * 60 * 1000),
+          status: 'PENDING'
+        }
+      }
+    }
+  });
+
+  revalidatePath('/calendar');
+  return { success: true, eventId: newEvent.id };
+}
+```
+
+---
+
+## 15. Meta WhatsApp Cloud API Webhook & Inbound Handler
+
+```typescript
+// src/app/api/webhooks/whatsapp/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+
+// GET: Verification Challenge from Meta Graph API
+export async function GET(req: NextRequest) {
+  const searchParams = req.nextUrl.searchParams;
+  const mode = searchParams.get('hub.mode');
+  const token = searchParams.get('hub.verify_token');
+  const challenge = searchParams.get('hub.challenge');
+
+  if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    return new NextResponse(challenge, { status: 200 });
+  }
+
+  return new NextResponse('Forbidden', { status: 403 });
+}
+
+// POST: Real-Time Inbound Message & Delivery Receipts
+export async function POST(req: NextRequest) {
+  try {
+    const payload = await req.json();
+
+    const entry = payload.entry?.[0];
+    const changes = entry?.changes?.[0];
+    const value = changes?.value;
+
+    // 1. Process Delivery Statuses (Sent, Delivered, Read, Failed)
+    if (value?.statuses) {
+      for (const status of value.statuses) {
+        const messageId = status.id;
+        const deliveryStatus = status.status; // 'delivered' | 'read' | 'failed'
+
+        await db.eventReminder.updateMany({
+          where: { whatsappMessageId: messageId },
+          data: { status: deliveryStatus.toUpperCase() }
+        });
+      }
+    }
+
+    // 2. Process Incoming Customer Replies
+    if (value?.messages) {
+      for (const msg of value.messages) {
+        const fromPhone = msg.from;
+        const textBody = msg.text?.body?.trim().toLowerCase();
+
+        // Customer acknowledges grocery list or confirms date
+        if (textBody === 'confirm' || textBody === 'ok' || textBody === 'received') {
+          // Log interaction or advance event state
+          console.log(`[WhatsApp Inbound] Customer ${fromPhone} confirmed receipt: ${textBody}`);
+        }
+      }
+    }
+
+    return NextResponse.json({ status: 'success' }, { status: 200 });
+  } catch (err: any) {
+    console.error('[WhatsApp Webhook Error]', err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+```
+
+---
+
+## 16. Concurrency Control & Double-Booking Prevention
+
+To eliminate any chance of booking collisions when multiple banquet coordinators use the calendar simultaneously during peak wedding inquiries, CHEF-OS implements **PostgreSQL Transaction-Level Locking**:
+
+```sql
+-- Concurrency lock applied inside transaction before event confirmation
+BEGIN;
+
+-- Lock all events for this caterer overlapping the target date range
+SELECT id, event_name, status
+FROM events
+WHERE business_id = $1
+  AND status = 'FINALIZED'
+  AND start_date <= $3
+  AND end_date >= $2
+FOR UPDATE;
+
+-- If rows exist, rollback immediately and raise collision exception
+-- Otherwise insert finalized booking with guaranteed serialization
+INSERT INTO events (business_id, customer_id, event_name, start_date, end_date, status, ...)
+VALUES ($1, $2, $4, $2, $3, 'FINALIZED', ...);
+
+COMMIT;
+```

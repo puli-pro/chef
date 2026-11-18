@@ -195,3 +195,212 @@ e:/Chef/
 │       ├── culinary-board.tsx    # Central food plating interactive workspace
 │       └── session-tabs.tsx      # Breakfast / Lunch / Dinner date switcher
 ```
+
+
+---
+
+## 7. Frontend Layered Architecture
+
+The CHEF-OS frontend architecture is organized into four strictly segregated architectural tiers:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                          CHEF-OS FRONTEND TIERS                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   [ 1. PRESENTATION & INTERACTION TIER ]                                        │
+│   • Artisanal 3D Tactile Components (.kbtn mechanical buttons, paper slips)     │
+│   • Awning canopy headers, thali platers, parchment ledgers, acoustic audio     │
+│   • Low-literacy visual badges, 56px touch steppers, screen wake lock guard     │
+│                                      │                                          │
+│                                      ▼                                          │
+│   [ 2. CLIENT STATE & OFFLINE TIER ]                                            │
+│   • Zustand Reactive Stores (calendar-store, planner-store, offline-queue)       │
+│   • Dexie.js (IndexedDB local database mirror for zero-network kitchen tasks)   │
+│   • Serwist Service Worker (Stale-While-Revalidate caching of UI and icons)     │
+│                                      │                                          │
+│                                      ▼                                          │
+│   [ 3. DATA ACCESS & SERVER ACTION TIER ]                                       │
+│   • React 19 Server Actions (`'use server'`) with `useActionState`              │
+│   • `useOptimistic` for instant local UI updates before network confirmation    │
+│   • Zod runtime client-side and server-side validation schemas                  │
+│                                      │                                          │
+│                                      ▼                                          │
+│   [ 4. REAL-TIME & HARDWARE ADAPTER TIER ]                                      │
+│   • Supabase Realtime WebSockets for cross-device shared grocery checking       │
+│   • Web Audio API & MediaRecorder for vernacular voice-in and audio readout     │
+│   • Screen Wake Lock API to prevent device sleeping while chef cooks            │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 8. Complete Frontend Pages & Routing Matrix
+
+| Route Path | Rendering Strategy | Dynamic Parameters | Access Guard | Primary UI Components | Purpose & Kitchen Role |
+|---|---|---|---|---|---|
+| `/login` | Static / Client | None | Public | `PhoneOtpForm`, `3d-button` | Instant SMS/WhatsApp OTP login without email requirement. |
+| `/` | SSR + Client | None | Authenticated | `DashboardHeader`, `UrgentAlertCard`, `MiniCalendar` | Overview of today's events, urgent 48h travel alerts, quick vacancy view. |
+| `/calendar` | Client-Side Hydrated | `?month=YYYY-MM` | Authenticated | `AvailabilityGrid`, `DateRangeLasso`, `CollisionAlertModal` | Feature 1: Tactile brass pegboard with Vacant/In Talks/Finalized dates. |
+| `/intake` | SSR + Client | `?start=&end=` | Authenticated | `LedgerForm`, `VoiceMicButton`, `LandmarkSuggest` | Feature 2: Banquet guestbook intake ledger with vernacular voice-fill. |
+| `/planner/[eventId]` | SSR + Streaming | `eventId: UUID` | Authenticated | `CulinaryBoard`, `SessionTabs`, `LiveKotTicket`, `DishSearchPalette` | Feature 3 & 4: Multi-date dish plating stage & real-time KOT receipt with WhatsApp dispatch. |
+| `/travel/[eventId]` | SSR + Static Cache | `eventId: UUID` | Authenticated | `HighwayCorridorCard`, `NavigationLauncher`, `MapPreview` | Feature 5: 48-Hour Macro Highway Pass highlighting bypass towns and 1-tap Google Maps. |
+
+---
+
+## 9. State Management Architecture
+
+```typescript
+// src/stores/calendar-store.ts
+import { create } from 'zustand';
+
+export interface CalendarState {
+  currentMonth: Date;
+  selectedRange: { start: string | null; end: string | null };
+  activeFilter: 'ALL' | 'VACANT' | 'IN_TALKS' | 'FINALIZED';
+  hoveredDate: string | null;
+  setSelectedRange: (range: { start: string | null; end: string | null }) => void;
+  setCurrentMonth: (month: Date) => void;
+  setActiveFilter: (filter: 'ALL' | 'VACANT' | 'IN_TALKS' | 'FINALIZED') => void;
+  setHoveredDate: (date: string | null) => void;
+}
+
+export const useCalendarStore = create<CalendarState>((set) => ({
+  currentMonth: new Date(),
+  selectedRange: { start: null, end: null },
+  activeFilter: 'ALL',
+  hoveredDate: null,
+  setSelectedRange: (selectedRange) => set({ selectedRange }),
+  setCurrentMonth: (currentMonth) => set({ currentMonth }),
+  setActiveFilter: (activeFilter) => set({ activeFilter }),
+  setHoveredDate: (hoveredDate) => set({ hoveredDate }),
+}));
+```
+
+```typescript
+// src/stores/planner-store.ts
+import { create } from 'zustand';
+
+export interface PlannerState {
+  eventId: string | null;
+  activeSessionId: string | null;
+  selectedDishes: Record<string, string[]>; // sessionId -> dishIds
+  isTicketOpen: boolean;
+  toggleTicket: () => void;
+  addDishToSession: (sessionId: string, dishId: string) => void;
+  removeDishFromSession: (sessionId: string, dishId: string) => void;
+}
+
+export const usePlannerStore = create<PlannerState>((set) => ({
+  eventId: null,
+  activeSessionId: null,
+  selectedDishes: {},
+  isTicketOpen: true,
+  toggleTicket: () => set((state) => ({ isTicketOpen: !state.isTicketOpen })),
+  addDishToSession: (sessionId, dishId) =>
+    set((state) => {
+      const current = state.selectedDishes[sessionId] || [];
+      if (current.includes(dishId)) return state;
+      return {
+        selectedDishes: { ...state.selectedDishes, [sessionId]: [...current, dishId] }
+      };
+    }),
+  removeDishFromSession: (sessionId, dishId) =>
+    set((state) => ({
+      selectedDishes: {
+        ...state.selectedDishes,
+        [sessionId]: (state.selectedDishes[sessionId] || []).filter((id) => id !== dishId)
+      }
+    })),
+}));
+```
+
+---
+
+## 10. API Integration & Server Action Patterns
+
+All user mutations flow through Next.js 15 Server Actions, utilizing React 19's `useActionState` and `useOptimistic` for instant visual feedback on slow mobile networks.
+
+```tsx
+// src/components/planner/live-kot-ticket.tsx
+'use client';
+
+import React, { useActionState, useOptimistic, useTransition } from 'react';
+import { calculateAndDispatchCustomerWhatsApp } from '@/server/actions/ingredient-actions';
+import { playKitchenChime } from '@/lib/sound';
+
+interface LiveKotTicketProps {
+  eventId: string;
+  totalDishCount: number;
+  initialCalculatedWeightKg: number;
+}
+
+export function LiveKotTicket({ eventId, totalDishCount, initialCalculatedWeightKg }: LiveKotTicketProps) {
+  const [isPending, startTransition] = useTransition();
+  const [state, formAction] = useActionState(async (_prevState: any, formData: FormData) => {
+    const targetEventId = formData.get('eventId') as string;
+    const res = await calculateAndDispatchCustomerWhatsApp(targetEventId);
+    if (res.success) {
+      playKitchenChime(); // Auditory confirmation
+    }
+    return res;
+  }, { success: false });
+
+  const [optimisticWeight, setOptimisticWeight] = useOptimistic(
+    initialCalculatedWeightKg,
+    (current, update: number) => current + update
+  );
+
+  return (
+    <div className="paper-ticket relative p-6 bg-[var(--paper)] text-[var(--ink)] shadow-2xl rounded-sm">
+      <div className="border-b-2 border-dashed border-[var(--ink-muted)] pb-4 mb-4">
+        <h3 className="font-serif italic text-xl text-[var(--ink)]">Kitchen Order Ticket</h3>
+        <p className="font-sans text-xs text-[var(--ink-muted)] uppercase tracking-wider">Live Ingredient Estimation</p>
+      </div>
+
+      <div className="flex justify-between items-baseline mb-6 font-mono">
+        <span className="text-sm">Total Dispatched Weight:</span>
+        <span className="text-2xl font-bold text-[var(--color-copper)]">{optimisticWeight.toFixed(1)} kg</span>
+      </div>
+
+      <form action={formAction}>
+        <input type="hidden" name="eventId" value={eventId} />
+        <button
+          type="submit"
+          disabled={isPending || totalDishCount === 0}
+          className="kbtn kbtn-vacant w-full"
+        >
+          {isPending ? 'Calculating & Sending...' : 'Dispatch WhatsApp to Customer 💬'}
+        </button>
+      </form>
+
+      {state.success && (
+        <p className="mt-3 text-xs text-[var(--color-vacant)] font-semibold text-center">
+          ✓ Dispatched to customer WhatsApp in under 3 seconds!
+        </p>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+## 11. Kitchen-Proof UI/UX Implementation Details
+
+Operating an application inside a commercial catering kitchen requires strict ergonomic adaptations:
+
+1. **Grease & Water Resistance (Oversized Touch Targets):**
+   * Primary action buttons (`.kbtn`) are minimum $52\text{px}$ to $64\text{px}$ in height.
+   * Quantity increment/decrement buttons feature minimum $48\text{px} \times 48\text{px}$ bounding boxes with $12\text{px}$ outer spacing to prevent accidental mis-taps with wet hands.
+2. **Auditory Confirmation Engine (Web Audio API):**
+   * Visual feedback alone fails when the chef's eyes are focused on hot burners or cutting boards.
+   * Sub-10ms acoustic thuds play when dropping dish tokens onto the plater.
+   * A resonant brass temple bell chime sounds upon successful WhatsApp delivery to the customer.
+3. **Screen Wake Lock API Integration:**
+   * Kitchen chefs cannot touch their phones to unlock them while handling raw ingredients.
+   * On `/planner` and `/calendar`, CHEF-OS automatically requests a `navigator.wakeLock.request('screen')` lock, maintaining screen illumination throughout cooking sessions.
+4. **Extreme Contrast Highlighting:**
+   * Text colors guarantee WCAG AAA contrast ($> 7:1$) against parchment backgrounds (`--ink: #1d2a1f` on `--paper: #fffdf6`).
+   * Semantic calendar statuses utilize distinct colors paired with shape and icon identifiers (Green Circle for Vacant, Amber Diamond for In Talks, Red Wax Seal for Booked) ensuring legibility under bright outdoor wedding canopies and for color-blind kitchen staff.

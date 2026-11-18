@@ -39,6 +39,11 @@
 13. [Edge Cases, Kitchen Hazards & Exception Workflows](#13-edge-cases-kitchen-hazards--exception-workflows)
 14. [Implementation Sprint Plan & Gherkin Acceptance Criteria](#14-implementation-sprint-plan--gherkin-acceptance-criteria)
 15. [End-User Operating Guides & Procedures](#15-end-user-operating-guides--procedures)
+16. [Project Folder & Repository Structure](#16-project-folder--repository-structure)
+17. [High-Level System Architecture & System Boundaries](#17-high-level-system-architecture--system-boundaries)
+18. [Consolidated Master Technology Stack](#18-consolidated-master-technology-stack)
+19. [Infrastructure, Hosting & Network Topology](#19-infrastructure-hosting--network-topology)
+20. [CI/CD Pipeline, Quality Gates & Deployment Automation](#20-cicd-pipeline-quality-gates--deployment-automation)
 
 ---
 
@@ -978,3 +983,324 @@ Feature: 48-Hour Event Reminder and Route Corridor Guidance
 3. **Plan Menus by Date:** Tap into the event. Select dishes for each date and meal session (Lunch, Dinner, etc.).
 4. **Send Ingredients to Customer:** Tap **"Send Ingredients to Customer via WhatsApp"**. The customer receives the consolidated grocery list in seconds.
 5. **Relax on Logistics:** 48 hours before the event, the Chef receives an automated reminder with the recommended highway corridor and 1-tap Google Maps navigation.
+
+
+---
+
+## 16. Project Folder & Repository Structure
+
+The CHEF-OS repository adheres to the Next.js 15 App Router standard, integrated with modular architecture rules, Claude Code developer automation conventions (as documented in `.claude/` and `CLAUDE.md`), and strict separation of presentation, business logic, and database access.
+
+```text
+e:/Chef/
+├── .claude/                                  # Claude Code configuration & agent definitions
+│   ├── hooks/                                # Deterministic lifecycle scripts
+│   │   ├── PostToolUse.sh                    # Auto-commits or validates after edits
+│   │   ├── SessionStart.sh                   # Ingests project context on agent startup
+│   │   └── PreCompact.sh                     # Serializes active state before context compaction
+│   ├── commands/                             # Project-level slash commands
+│   │   ├── ship.md                           # Lint, type-check, test, and release command
+│   │   └── review.md                         # Code review and security inspection prompt
+│   ├── skills/                               # Canonical tool-invokable agent skills
+│   │   ├── ingredient-math/                  # Yield factor & cannibalization logic
+│   │   │   └── SKILL.md
+│   │   └── whatsapp-formatter/               # Vernacular grocery list templating
+│   │       └── SKILL.md
+│   ├── agents/                               # Specialized subagents with isolated context
+│   │   ├── code-reviewer.md                  # PR diff and type safety reviewer
+│   │   ├── security-auditor.md               # RLS policy and injection scanner
+│   │   └── test-generator.md                 # Gherkin and Vitest suite builder
+│   ├── rules/                                # Path-scoped engineering rules
+│   │   ├── api-conventions.md                # Server Action & Zod validation rules
+│   │   └── code-style.md                     # TypeScript strict & Tailwind conventions
+│   ├── settings.json                         # Global permissions, model preferences, hooks
+│   └── settings.local.json                   # Local developer overrides (gitignored)
+├── .github/                                  # Continuous integration & automation
+│   └── workflows/
+│       ├── ci.yml                            # Lint, type-check, prisma validate, test
+│       └── deploy.yml                        # Vercel preview & production release pipeline
+├── docs/                                     # Canonical Product & Technical Documentation
+│   ├── prd/
+│   │   └── PRD.md                            # Master Unified Product Requirements Document
+│   ├── architecture/
+│   │   ├── Frontend_Architecture.md          # Artisanal UI/UX architecture & components
+│   │   └── Backend_Architecture.md           # API design, database schemas, queues, voice
+│   └── design-research/
+│       └── inspiration_site.html             # Offline benchmark capture (Roll Call Shawarma Bar)
+├── prisma/                                   # Prisma ORM schema & migrations
+│   ├── schema.prisma                         # Declarative data models & relationships
+│   └── migrations/                           # Incremental SQL migration history
+├── public/                                   # Static assets, sound effects, PWA manifests
+│   ├── sounds/                               # Kitchen auditory chimes & thuds
+│   │   ├── acoustic-click.mp3
+│   │   └── brass-bell-chime.mp3
+│   ├── icons/                                # PWA masks & high-contrast kitchen icons
+│   ├── fonts/                                # Clash Display & Cabinet Grotesk font files
+│   └── manifest.json                         # Progressive Web App manifest
+├── src/
+│   ├── app/                                  # Next.js 15 App Router
+│   │   ├── (auth)/                           # Unauthenticated routes (Phone OTP login)
+│   │   │   └── login/
+│   │   │       └── page.tsx
+│   │   ├── (dashboard)/                      # Authenticated Chef & Manager workspace
+│   │   │   ├── layout.tsx                    # Shared awning canopy, persistent bottom navigation
+│   │   │   ├── page.tsx                      # Dashboard home: upcoming events & quick calendar
+│   │   │   ├── calendar/                     # Feature 1: Tactile Availability Pegboard
+│   │   │   │   └── page.tsx
+│   │   │   ├── intake/                       # Feature 2: Banquet Guestbook Intake Ledger
+│   │   │   │   └── page.tsx
+│   │   │   ├── planner/                      # Feature 3 & 4: Multi-Date Plater & Live KOT
+│   │   │   │   └── [eventId]/
+│   │   │   │       ├── page.tsx
+│   │   │   │       └── loading.tsx
+│   │   │   └── travel/                       # Feature 5: 48-Hour Macro Highway Pass
+│   │   │       └── [eventId]/
+│   │   │           └── page.tsx
+│   │   ├── api/                              # Route Handlers & Webhooks
+│   │   │   ├── webhooks/
+│   │   │   │   └── whatsapp/                 # Inbound Meta Cloud API WhatsApp webhooks
+│   │   │   │       └── route.ts
+│   │   │   └── voice/
+│   │   │       └── transcribe/               # Indic ASR voice transcription route
+│   │   │           └── route.ts
+│   │   ├── globals.css                       # Tailwind v4 theme, awning scallops, .kbtn styles
+│   │   └── layout.tsx                        # Root layout with font definitions & sound providers
+│   ├── components/                           # Reusable UI & Domain Components
+│   │   ├── ui/                               # Primitives (21st.dev inspired & custom 3D)
+│   │   │   ├── button-3d.tsx                 # Tactile mechanical press button (.kbtn)
+│   │   │   ├── paper-ticket.tsx              # Perforated KOT receipt card container
+│   │   │   ├── awning-header.tsx             # Scalloped canopy restaurant border
+│   │   │   ├── voice-mic-button.tsx          # Audio recording ripple mic button
+│   │   │   └── modal-sheet.tsx               # Spring physics drawer for mobile
+│   │   ├── calendar/                         # Calendar Domain Components
+│   │   │   ├── availability-grid.tsx         # Month pegboard with vacant/talks/finalized chips
+│   │   │   ├── date-range-picker.tsx         # Multi-date fluid connection visualizer
+│   │   │   └── collision-alert-modal.tsx     # Double-booking guard warning dialog
+│   │   ├── intake/                           # Customer Intake Domain Components
+│   │   │   ├── ledger-form.tsx               # Parchment guestbook fields with validation
+│   │   │   ├── vernacular-selector.tsx       # Language badge picker (Hi, Te, Ta, Gu, Mr)
+│   │   │   └── landmark-suggest.tsx          # Google Maps venue landmark autocomplete
+│   │   ├── planner/                          # Menu & Ingredient Domain Components
+│   │   │   ├── culinary-board.tsx            # Interactive plating stage with dish tokens
+│   │   │   ├── session-tabs.tsx              # Multi-date Breakfast/Lunch/Dinner switcher
+│   │   │   ├── live-kot-ticket.tsx           # Pinned slip with live ingredient tally
+│   │   │   └── dish-search-palette.tsx       # Fast fuzzy dish selector with dietary tags
+│   │   └── travel/                           # Logistics & Routing Components
+│   │       ├── highway-corridor-card.tsx     # Macro highway badge & bypass town highlight
+│   │       └── navigation-launcher.tsx       # 1-tap Google Maps native navigation deep-link
+│   ├── hooks/                                # Custom React 19 Hooks
+│   │   ├── use-offline-sync.ts               # Dexie.js IndexedDB local mutation synchronizer
+│   │   ├── use-audio-feedback.ts             # Kitchen sound effect triggers (clicks, bells)
+│   │   ├── use-voice-recorder.ts             # MediaRecorder stream capture for Indic ASR
+│   │   └── use-screen-wake-lock.ts           # Keeps chef's screen illuminated in the kitchen
+│   ├── lib/                                  # Core infrastructure clients & utilities
+│   │   ├── db.ts                             # Prisma client singleton with connection pooling
+│   │   ├── supabase.ts                       # Supabase client (Client-side & Server-side RLS)
+│   │   ├── whatsapp.ts                       # Meta WhatsApp Cloud API client wrapper
+│   │   ├── maps.ts                           # Google Maps Directions & corridor extractor
+│   │   ├── ai.ts                             # Vercel AI SDK & IndicConformer orchestrator
+│   │   └── sound.ts                          # Web Audio API sound synthesis and playback
+│   ├── server/                               # Server Actions (Mutative business logic)
+│   │   ├── actions/
+│   │   │   ├── calendar-actions.ts           # Check vacancies, hold dates, finalize bookings
+│   │   │   ├── intake-actions.ts             # Create customers, register multi-date events
+│   │   │   ├── menu-actions.ts               # Attach dishes to event sessions, scale quantities
+│   │   │   ├── ingredient-actions.ts         # Multi-date ingredient calculation & WhatsApp dispatch
+│   │   │   └── travel-actions.ts             # Compute highway corridors & trigger 48h reminders
+│   │   └── schemas/                          # Zod runtime validation schemas
+│   │       ├── intake-schema.ts
+│   │       ├── menu-schema.ts
+│   │       └── dispatch-schema.ts
+│   ├── services/                             # Pure business logic engines (zero I/O dependencies)
+│   │   ├── ingredient-calculator.ts          # Cannibalization and yield factor calculations
+│   │   ├── route-corridor-extractor.ts       # Filters turn-by-turn into macro highway advice
+│   │   └── whatsapp-message-builder.ts       # Multi-language grocery list markdown generator
+│   ├── stores/                               # Client State Management (Zustand)
+│   │   ├── calendar-store.ts                 # Selected dates, active filter, hover states
+│   │   ├── planner-store.ts                  # Active session, selected dishes, live KOT preview
+│   │   └── offline-queue-store.ts            # Pending IndexedDB actions to sync on reconnect
+│   └── types/                                # Shared TypeScript interface declarations
+│       ├── catering.ts                       # Event, Customer, Session, Dish data models
+│       ├── ingredient.ts                     # Aggregation, Yield, Unit conversion contracts
+│       └── whatsapp.ts                       # Meta Cloud API request/response payloads
+├── supabase/                                 # Supabase local environment & Edge Functions
+│   ├── config.toml                           # Local Supabase CLI configuration
+│   ├── migrations/                           # SQL DDL migrations with RLS policies
+│   └── functions/                            # Deno Edge Functions (background jobs)
+│       └── process-reminders/                # pg_cron triggered 48h route reminder worker
+│           └── index.ts
+├── tests/                                    # Automated Verification Suites
+│   ├── unit/                                 # Mathematical engine & scaling unit tests
+│   │   └── ingredient-scaling.test.ts
+│   ├── integration/                          # Server Action & Database RLS tests
+│   │   ├── calendar-booking.test.ts
+│   │   └── whatsapp-dispatch.test.ts
+│   └── bdd/                                  # Gherkin scenario validation specs
+│       └── features/
+│           ├── calendar-collision.feature
+│           └── multi-date-aggregation.feature
+├── .env.example                              # Reference template of all required environment keys
+├── .gitignore                                # Ignores secrets, node_modules, build outputs
+├── CLAUDE.md                                 # High-priority coding conventions & project rules
+├── components.json                           # 21st.dev / shadcn component configuration
+├── next.config.ts                            # Next.js 15 config (PWA, image domains, headers)
+├── package.json                              # Project dependencies, scripts, engine pins
+├── postcss.config.mjs                        # PostCSS configuration for Tailwind v4
+├── README.md                                 # Project overview, quick links, Git cheat sheet
+├── tailwind.config.ts                        # Tailwind v4 color tokens & typography setup
+└── tsconfig.json                             # TypeScript 5.6 strict compiler configuration
+```
+
+---
+
+## 17. High-Level System Architecture & System Boundaries
+
+The CHEF-OS system architecture adopts a hybrid Serverless-Edge model optimized for ultra-low latency within India, resilience against rural 3G/4G network dropouts, and zero server maintenance overhead.
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                     CHEF-OS SYSTEM BOUNDARIES                                    │
+├──────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                                  │
+│   [ CHEF & MANAGER CLIENTS ]             [ CUSTOMER TOUCHPOINT ]         [ VENDOR TOUCHPOINT ]   │
+│   • Mobile Android / iOS PWA             • WhatsApp Messenger App        • WhatsApp / Print PDF  │
+│   • Desktop Chrome/Safari                • Zero App Installation Req     • Thermal KOT Receipts  │
+│               │                                      ▲                              ▲            │
+│               │ HTTPS / WSS                          │ HTTPS Webhook                │            │
+│               ▼                                      │                              │            │
+│   ┌──────────────────────────────────────────────────────────────────────────────────────────┐   │
+│   │ NEXT.JS 15 APPLICATION TIER (Vercel Edge & Serverless Network)                           │   │
+│   │                                                                                          │   │
+│   │   ┌──────────────────────────┐   ┌──────────────────────────┐   ┌────────────────────┐   │   │
+│   │   │ Server Actions (RPC)     │   │ Route Handlers (API)     │   │ Edge Middleware    │   │   │
+│   │   │ • Calendar State Machine │   │ • WhatsApp Webhooks      │   │ • Auth Session Guard│   │   │
+│   │   │ • Customer Intake Parser │   │ • Indic ASR Audio Stream │   │ • Tenant ID Header │   │   │
+│   │   │ • Live KOT Aggregator    │   │ • Google Maps Proxy      │   │ • Rate Limiting    │   │   │
+│   │   └─────────────┬────────────┘   └─────────────┬────────────┘   └────────────────────┘   │   │
+│   └─────────────────┼──────────────────────────────┼─────────────────────────────────────────┘   │
+│                     │                              │                                             │
+│       PostgreSQL 16 │ Connection Pool (Port 6543)  │ Meta Graph API v20                          │
+│                     ▼                              ▼                                             │
+│   ┌───────────────────────────────────┐    ┌───────────────────────────────────┐                 │
+│   │ SUPABASE ENTERPRISE DATABASE TIER │    │ THIRD-PARTY LOGISTICS INTEGRATIONS│                 │
+│   │                                   │    │                                   │                 │
+│   │ • Relational Tables (PostgreSQL)  │    │ • Meta WhatsApp Cloud API         │                 │
+│   │ • Multi-Tenant Row Level Security │    │   (Verified High-Priority Alerts) │                 │
+│   │ • Realtime WebSocket Engine       │    │ • Google Maps Directions API      │                 │
+│   │ • pg_cron Automated Scheduler     │    │   (Macro Corridor Extractor)      │                 │
+│   │ • pgmq Transactional Job Queue    │    │ • AI4Bharat IndicConformer        │                 │
+│   │ • Supabase Storage (PDFs & Media) │    │   (Self-hosted / Bhashini API)    │                 │
+│   └─────────────────┬─────────────────┘    └───────────────────────────────────┘                 │
+│                     │                                                                            │
+│                     │ Hourly Cron Trigger                                                        │
+│                     ▼                                                                            │
+│   ┌───────────────────────────────────┐                                                          │
+│   │ BACKGROUND WORKER TIER            │                                                          │
+│   │ (Supabase Deno Edge Functions)    │                                                          │
+│   │                                   │                                                          │
+│   │ • `process-reminders`             │                                                          │
+│   │   Scans events starting in 48 hrs,│                                                          │
+│   │   extracts highway route corridor,│                                                          │
+│   │   dispatches route reminder.      │                                                          │
+│   └───────────────────────────────────┘                                                          │
+│                                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 18. Consolidated Master Technology Stack
+
+| Layer | Component | Chosen Technology | Version | Justification & Architectural Role |
+|---|---|---|---|---|
+| **Frontend Framework** | Web Application Core | **Next.js (App Router)** | `15.1.x` | Server Components reduce client bundle size; Server Actions eliminate boilerplate REST controllers; optimal Core Web Vitals. |
+| **UI Library** | Component Architecture | **React** | `19.0.x` | Built-in React Compiler eliminates manual `useMemo`/`useCallback`; `useActionState` and `useOptimistic` simplify kitchen state. |
+| **Language** | Type Safety | **TypeScript** | `5.6.x` | Strict mode enabled (`strict: true`, `noImplicitAny: true`); end-to-end type safety between database, server actions, and UI. |
+| **Styling** | Utility CSS | **Tailwind CSS** | `v4.0.x` | Zero-runtime CSS engine with custom color variables for artisanal parchment, slate ink, and high-contrast status accents. |
+| **Component Primitives** | UI Building Blocks | **21st.dev Primitives** | Latest | Production-grade tactile components, physical 3D button animations (`.kbtn`), spring-physics drawer sheets, and audio feedback. |
+| **Animation Engine** | Tactile Transitions | **Framer Motion + GSAP** | `11.x` / `3.12.x`| Framer Motion for layout transitions and sheet gestures; GSAP for complex timelines (e.g. food plating drops, receipt tearing). |
+| **3D Engine (Phase 2)**| Buffet Visualizer | **Three.js + React Three Fiber**| `0.170.x` / `8.x`| Lightweight interactive 3D layout of banquet thalis and chafing dishes with WebGL hardware acceleration. |
+| **Primary Database** | Relational Persistence | **Supabase PostgreSQL** | `16.x` | ACID compliance, JSONB support for recipe specifications, and native support for India data residency (`ap-south-1`). |
+| **Security & Isolation**| Multi-Tenancy | **Row Level Security (RLS)**| Native PG | Hardware-enforced isolation ensuring caterers cannot view competitor bookings, client numbers, or proprietary recipes. |
+| **ORM & Schema** | Database Mapping | **Prisma ORM** | `6.1.x` | Declarative schema modeling, automatic migration generation, and type-safe query generation with connection pooling. |
+| **Authentication** | User Verification | **Supabase Auth (Phone OTP)**| Native | Instant passwordless authentication via SMS WhatsApp OTP tailored for Indian chefs who do not operate via work email. |
+| **ASR (Voice-to-Text)**| Speech Recognition | **AI4Bharat IndicConformer** | Open-source | Superior accuracy for accented Indian English, Hindi, Telugu, Tamil, and Gujarati over generic Whisper baselines. |
+| **Entity Extraction** | Menu & Intake Parsing | **Vercel AI SDK + Gemini 2.0 Flash**| `4.x` | Sub-second extraction of dish names, dates, and headcounts from raw vernacular voice transcripts. |
+| **Messaging Gateway** | Customer Delivery | **Meta WhatsApp Cloud API** | `v20.0` | Official Graph API integration for zero-cost delivery of ingredient lists directly to customer smartphones. |
+| **Geospatial & Routes**| Travel Guidance | **Google Maps Directions API**| v3 | Macro highway extraction filtering turn-by-turn clutter down to key national corridors and bypass towns. |
+| **Job Scheduling** | 48-Hour Reminders | **pg_cron + pgmq** | Native PG | Database-native clock and transactional message queue eliminating the cost and operational overhead of Redis/BullMQ. |
+| **Background Execution**| Async Workers | **Supabase Edge Functions**| Deno 2.x | Serverless functions executing cron jobs without Vercel's 10-second timeout constraints. |
+| **Offline Storage** | Kitchen Cache | **Dexie.js (IndexedDB)** | `4.x` | Complete client-side database mirroring for seamless menu planning and grocery auditing without active internet. |
+| **Service Worker** | PWA Caching | **Serwist** | `9.x` | Modern TypeScript-first Workbox replacement for stale-while-revalidate caching of assets and offline routes. |
+| **Document Rendering** | Thermal Sheets & Proposals| **@react-pdf/renderer** | `4.x` | High-fidelity vector generation of thermal KOT receipts and client-facing branded PDF catering proposals. |
+
+---
+
+## 19. Infrastructure, Hosting & Network Topology
+
+### 19.1 Cloud Hosting Topology
+1. **Frontend & Application Tier:** Hosted on **Vercel Enterprise Edge Network**. Static assets and Server Components are automatically geo-routed to edge nodes in Mumbai (`bom1`) and Delhi (`del1`), achieving sub-40ms Time-to-First-Byte (TTFB) across the Indian subcontinent.
+2. **Database & Storage Tier:** Hosted on **Supabase Managed Cloud** in AWS Region `ap-south-1` (Mumbai). This guarantees compliance with Indian data sovereignty standards and minimizes database round-trip latency to $< 12\text{ ms}$ from Vercel compute nodes.
+3. **Blob & Document Storage:** Backed by **Supabase Storage (S3 compatible)** with CDN edge caching for dish reference photos and generated PDF client proposals.
+
+### 19.2 Resilience & Network Reliability
+* **Automatic Failover:** Supabase managed high-availability with automated daily WAL-G backups and 7-day point-in-time recovery (PITR).
+* **Connection Pooling:** Supabase built-in Supavisor connection pooling operating in Transaction Mode on port `6543`, supporting up to 10,000 concurrent client connections without database resource starvation.
+* **DDoS & Web Application Firewall:** Vercel edge firewall with automated DDoS mitigation, rate-limiting on sensitive endpoints (e.g. Phone OTP requests max 3 per minute per IP), and TLS 1.3 encryption.
+
+---
+
+## 20. CI/CD Pipeline, Quality Gates & Deployment Automation
+
+### 20.1 Continuous Integration Workflow (`.github/workflows/ci.yml`)
+Every pull request targeting `master` or `main` automatically triggers a rigorous multi-stage verification matrix:
+
+```yaml
+name: CHEF-OS Quality Gates & Verification
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  verify:
+    name: Code Quality & Type Safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Validate TypeScript Strict Types
+        run: npm run type-check
+
+      - name: Validate Prisma Schema
+        run: npx prisma validate
+
+      - name: Execute Mathematical & Unit Test Suites
+        run: npm run test:unit
+
+      - name: Execute BDD Acceptance Scenarios
+        run: npm run test:bdd
+```
+
+### 20.2 Deployment Pipeline & Release Stages
+1. **Preview Deployments (Ephemeral):** Every PR triggers a unique Vercel preview deployment URL with isolated Supabase preview branch schemas, enabling UX validation of the artisanal theme and mobile responsive behavior before merging.
+2. **Production Release:** Merging into `master` initiates the automated production release:
+   * Prisma migrations are executed against the production database using `prisma migrate deploy`.
+   * Production Next.js build is compiled with standalone output optimization.
+   * Zero-downtime deployment rolls out across global edge nodes.
+   * Sentry release tag is published to track post-deployment error telemetry.

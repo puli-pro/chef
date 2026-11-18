@@ -7,11 +7,19 @@
 
 CHEF-OS is an intelligent web platform for independent chefs and catering businesses. It manages chef availability calendars, captures multi-day customer event bookings, builds cross-date menus, and uses AI to calculate precise ingredient requirements — then sends everything directly to the customer via WhatsApp.
 
-## Quick Links
+## Canonical Project Documentation
 
-- **Product Requirements Document (PRD):** [`docs/prd/PRD.md`](docs/prd/PRD.md)
-- **UI Design Architecture:** [`docs/design-research/Frontend_designs.md`](docs/design-research/Frontend_designs.md)
-- **UI Inspiration Reference:** [`docs/design-research/inspiration_site.html`](docs/design-research/inspiration_site.html)
+CHEF-OS maintains three primary canonical documentation files governing the product and engineering implementation:
+
+1. **Master PRD:** [`docs/prd/PRD.md`](docs/prd/PRD.md)  
+   *Overall product requirements, project folder structure, high-level system architecture, complete technology stack, infrastructure, deployment, CI/CD, and hosting.*
+2. **Frontend Architecture:** [`docs/architecture/Frontend_Architecture.md`](docs/architecture/Frontend_Architecture.md)  
+   *Artisanal UI design system, Roll Call & 21st.dev inspiration, Next.js 15 App Router architecture, UI components, pages & routing matrix, Zustand state management, Server Action integration, and kitchen ergonomics.*
+3. **Backend Architecture:** [`docs/architecture/Backend_Architecture.md`](docs/architecture/Backend_Architecture.md)  
+   *Detailed backend architecture, Supabase PostgreSQL DDL, Prisma schema models, Server Action contracts, Meta WhatsApp Cloud API webhooks, AI4Bharat Indic voice pipeline, and pg_cron background queues.*
+
+- **UI Benchmark Reference:** [`docs/design-research/inspiration_site.html`](docs/design-research/inspiration_site.html)  
+  *Captured offline single-file reference of the benchmark Roll Call Shawarma Bar experience.*
 
 ## Feature Priority
 
