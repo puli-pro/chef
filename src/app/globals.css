@@ -1,0 +1,163 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Palette Tokens */
+    --ink: #1d2a1f;            /* Deep forest slate black */
+    --ink-muted: #5d6b55;      /* Herbal muted gray-green */
+    --paper: #fffdf6;          /* Clean cream parchment */
+    --paper-dark: #f6efe0;     /* Warm table linen base */
+    --paper-stripe: #efe2c6;   /* Subtle striped awning tone */
+
+    /* Semantic Status Accents */
+    --color-vacant: #1f6b45;   /* Rich basil green (Calendar Vacant) */
+    --color-talks: #f2b134;    /* Saffron golden yellow (In Talks) */
+    --color-booked: #d83a2b;   /* Paprika crimson red (Finalized) */
+    --color-copper: #c97a3e;   /* Burnished tandoor copper */
+
+    /* Dietary Classification Accents */
+    --color-diet-veg: #1f6b45;     /* Pure Vegetarian (Green dot) */
+    --color-diet-nonveg: #d83a2b;  /* Non-Vegetarian (Red triangle) */
+    --color-diet-jain: #f2b134;    /* Jain - No Root Veg/Garlic (Amber leaf) */
+  }
+
+  body {
+    background-color: var(--paper-dark);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    background-image: repeating-linear-gradient(
+      90deg,
+      #f7f0e1 0px,
+      #f7f0e1 56px,
+      #efe2c6 56px,
+      #efe2c6 112px
+    );
+    overflow-x: hidden;
+  }
+}
+
+/* Awning Scallop Header Border */
+.awning-scallop {
+  background: radial-gradient(circle at 28px 0, var(--color-vacant) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
+}
+
+.awning-scallop-copper {
+  background: radial-gradient(circle at 28px 0, var(--color-copper) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
+}
+
+/* Tactile 3D Buttons with Physical Press Depth (.kbtn) */
+.kbtn {
+  --btn-face: #1d2a1f;
+  --btn-shadow: #0a110b;
+  --btn-text: #ffffff;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 24px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--btn-text);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--btn-face) 85%, #fff), var(--btn-face) 50%, color-mix(in srgb, var(--btn-face) 85%, #000));
+  box-shadow: 0 6px 0 var(--btn-shadow), 0 12px 20px rgba(29, 42, 31, 0.22);
+  transition: transform 0.12s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.12s ease;
+  user-select: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.kbtn:hover:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 4px 0 var(--btn-shadow), 0 8px 14px rgba(29, 42, 31, 0.22);
+}
+
+.kbtn:active:not(:disabled) {
+  transform: translateY(6px);
+  box-shadow: 0 0 0 var(--btn-shadow), 0 2px 6px rgba(29, 42, 31, 0.18);
+}
+
+.kbtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 var(--btn-shadow);
+  transform: translateY(4px);
+}
+
+/* Status Variants */
+.kbtn-vacant {
+  --btn-face: #1f6b45;
+  --btn-shadow: #0f3d26;
+  --btn-text: #ffffff;
+}
+
+.kbtn-booked {
+  --btn-face: #d83a2b;
+  --btn-shadow: #8f2116;
+  --btn-text: #ffffff;
+}
+
+.kbtn-saffron {
+  --btn-face: #e59b1a;
+  --btn-shadow: #996205;
+  --btn-text: #1d2a1f;
+}
+
+.kbtn-cream {
+  --btn-face: #fffdf6;
+  --btn-shadow: #c9bca0;
+  --btn-text: #1d2a1f;
+  border: 1px solid #d6c8a6;
+}
+
+.kbtn-copper {
+  --btn-face: #c97a3e;
+  --btn-shadow: #7e461b;
+  --btn-text: #ffffff;
+}
+
+/* Perforated Thermal Receipt Ticket Container */
+.paper-ticket {
+  background: var(--paper);
+  border: 1px solid #e8dec8;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(29, 42, 31, 0.12);
+}
+
+.paper-ticket::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: radial-gradient(circle, transparent, transparent 50%, var(--paper) 50%, var(--paper) 100%);
+  background-size: 16px 16px;
+}
+
+/* Custom kitchen scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink-muted);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink);
+}
