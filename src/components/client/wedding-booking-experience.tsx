@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useChefStore } from '@/stores/chef-store';
 import { Button3D } from '@/components/ui/button-3d';
 import { soundEngine } from '@/lib/sound';
+import { InteractiveBananaLeafHero } from '@/components/client/interactive-banana-leaf-hero';
 import confetti from 'canvas-confetti';
 import {
   Sparkles,
@@ -155,74 +156,29 @@ export function WeddingBookingExperience() {
   ];
 
   return (
-    <div className="space-y-16 py-4">
-      {/* 1. HERO SECTION: Royal Hospitality & Heritage */}
-      <section className="relative overflow-hidden rounded-3xl bg-[var(--ink)] text-[var(--paper)] border-4 border-[var(--color-copper)] shadow-2xl p-8 sm:p-14">
-        {/* Decorative corner patterns */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-radial from-amber-500/10 to-transparent pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-radial from-emerald-500/10 to-transparent pointer-events-none" />
+    <div className="space-y-16 py-2">
+      {/* 1. HERO SECTION: INTERACTIVE BANANA LEAF FEAST STAGE (ROLL CALL ARCHITECTURE) */}
+      <InteractiveBananaLeafHero />
 
-        <div className="relative z-10 max-w-6xl mx-auto text-center space-y-6">
-          {/* Top Heritage Pill */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--color-copper)]/20 border border-[var(--color-copper)]/50 text-[var(--color-talks)] text-xs font-black uppercase tracking-widest shadow-inner">
-            <Award className="w-4 h-4 text-[var(--color-talks)]" />
-            <span>Master Chef Anand Maharaj • 25+ Years of Royal Catering</span>
-          </div>
-
-          {/* Majestic Title */}
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-white leading-tight">
-            Grand Wedding Feasts & Auspicious Banquets,{' '}
-            <span className="text-[var(--color-talks)] italic font-serif">Cooked Live with Royal Precision.</span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-amber-100/80 max-w-2xl mx-auto font-sans leading-relaxed">
-            We don&apos;t just cook food. We guarantee an unforgettable culinary experience with zero food shortages,
-            100% raw grocery transparency, and on-time kitchen transport for your most sacred celebration.
-          </p>
-
-          {/* Quick Stats Badges */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 max-w-3xl mx-auto">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-              <span className="block font-mono text-2xl font-black text-[var(--color-talks)]">1,200+</span>
-              <span className="text-[11px] text-stone-300 font-semibold uppercase">Weddings Catered</span>
-            </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-              <span className="block font-mono text-2xl font-black text-emerald-400">100%</span>
-              <span className="text-[11px] text-stone-300 font-semibold uppercase">Pure Desi Ghee</span>
-            </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-              <span className="block font-mono text-2xl font-black text-[var(--color-talks)]">₹0</span>
-              <span className="text-[11px] text-stone-300 font-semibold uppercase">Grocery Markups</span>
-            </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center">
-              <span className="block font-mono text-2xl font-black text-amber-400">48h</span>
-              <span className="text-[11px] text-stone-300 font-semibold uppercase">Highway Route Track</span>
-            </div>
-          </div>
-
-          {/* Hero CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <a href="#muhurat-checker" className="w-full sm:w-auto">
-              <Button3D
-                variant="vacant"
-                className="w-full sm:w-auto text-base py-4 px-8"
-              >
-                <Calendar className="w-5 h-5 mr-1" />
-                <span>Check Your Wedding Date Availability</span>
-              </Button3D>
-            </a>
-            <a href="#wedding-estimator" className="w-full sm:w-auto">
-              <Button3D
-                variant="copper"
-                className="w-full sm:w-auto text-base py-4 px-8"
-              >
-                <Sparkles className="w-5 h-5 mr-1" />
-                <span>Design Your Feast & Estimate Budget</span>
-              </Button3D>
-            </a>
-          </div>
+      {/* Trust Badges Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-5xl mx-auto">
+        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+          <span className="block font-mono text-2xl font-black text-[var(--color-copper)]">1,200+</span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Weddings Catered</span>
         </div>
-      </section>
+        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+          <span className="block font-mono text-2xl font-black text-[var(--color-vacant)]">100%</span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Gir Cow Desi Ghee</span>
+        </div>
+        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+          <span className="block font-mono text-2xl font-black text-[var(--color-copper)]">₹0</span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Grocery Markups</span>
+        </div>
+        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+          <span className="block font-mono text-2xl font-black text-amber-600">48h</span>
+          <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Highway Route Pass</span>
+        </div>
+      </div>
 
       {/* 2. THE DUAL PROMISE: FOOD CRAFTSMANSHIP + LOGISTICAL PERFECTION */}
       <section className="space-y-6">

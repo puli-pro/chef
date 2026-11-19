@@ -166,3 +166,88 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ink);
 }
+
+/* Authentic Food Plating & Steam Animations */
+@keyframes dropFood {
+  0% {
+    transform: translateY(-40px) scale(0.65);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(6px) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-drop-food {
+  animation: dropFood 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes steamWisp {
+  0% {
+    transform: translateY(0) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.3) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+.animate-steam {
+  animation: steamWisp 2.2s infinite ease-out;
+}
+
+.animate-steam-delayed {
+  animation: steamWisp 2.6s 1.1s infinite ease-out;
+}
+
+@keyframes butterGlow {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px rgba(254, 240, 138, 0.4));
+  }
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
+  }
+}
+
+.animate-butter-melt {
+  animation: butterGlow 3s infinite ease-in-out;
+}
+
+@keyframes gheeGleam {
+  0% {
+    stroke-dashoffset: 200;
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.75;
+  }
+}
+
+.animate-ghee-flow {
+  stroke-dasharray: 200;
+  animation: gheeGleam 1.2s ease-out forwards;
+}
+
+/* Leaf Folding Animation (when wrapped like Roll Call wrap) */
+.leaf-board {
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.leaf-folded {
+  transform: scale(0.88) rotate(-2deg);
+}

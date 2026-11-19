@@ -63,12 +63,22 @@ export interface Dish {
   courseCategory: CourseCategory;
   dietaryType: DietaryType;
   baseServingBenchmark: number;
+  ratePerGuest?: number; // per pax wedding pricing
   ingredients: DishIngredient[];
   description?: string;
   icon?: string;
-  leafPlacement?: 'top_left' | 'top_center' | 'top_right' | 'center' | 'bottom_left' | 'bottom_right' | 'side';
+  leafPlacement?:
+    | 'top_left'
+    | 'top_center'
+    | 'top_right'
+    | 'center'
+    | 'bottom_left'
+    | 'bottom_right'
+    | 'bottom_center'
+    | 'top_far_left'
+    | 'side';
   dishGraphic?: {
-    type: 'katori' | 'curry' | 'heap' | 'bread' | 'sweet' | 'crisp';
+    type: 'heap' | 'curry' | 'bread' | 'sweet' | 'crisp' | 'chutney' | 'drizzle' | 'katori';
     color: string;
     garnish?: string;
   };

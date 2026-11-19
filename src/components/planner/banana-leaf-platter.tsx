@@ -246,64 +246,103 @@ export function BananaLeafPlatter({
                   }`}
                 >
                   {isSelected ? (
-                    /* Plated Dish Element with Authentic Garnish & Steam */
-                    <div className="relative flex flex-col items-center animate-bounce-short">
-                      {/* Dish Container */}
-                      <div
-                        className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full flex items-center justify-center shadow-2xl border-4 relative overflow-hidden"
-                        style={{
-                          backgroundColor: dish.dishGraphic?.color || '#e87a24',
-                          borderColor: '#fef08a',
-                          boxShadow: '0 12px 24px rgba(0,0,0,0.45)',
-                        }}
-                      >
-                        {/* Realistic Texture / Garnish details */}
-                        <div className="absolute inset-1 rounded-full border border-white/20 pointer-events-none" />
-
-                        {dish.dishGraphic?.type === 'heap' && (
-                          /* Biryani Rice Mound */
-                          <div className="text-center">
-                            <span className="text-2xl sm:text-3xl block">🍚</span>
-                            <span className="text-[9px] font-bold text-amber-950 bg-amber-200/90 px-1.5 py-0.2 rounded-full uppercase">
-                              Birista
-                            </span>
+                    /* Plated Dish Element DIRECTLY ON THE LEAF (NO BOWLS!) */
+                    <div className="relative flex flex-col items-center animate-drop-food">
+                      {dish.dishGraphic?.type === 'heap' && (
+                        /* Saffron Basmati Rice Mound */
+                        <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center shadow-2xl">
+                          <div
+                            className="w-full h-full rounded-full shadow-lg relative overflow-hidden"
+                            style={{
+                              background: 'radial-gradient(circle at 45% 45%, #fde047 0%, #eab308 55%, #ca8a04 100%)',
+                            }}
+                          >
+                            <span className="absolute top-4 left-6 w-4 h-1 bg-[#451a03] rounded-full rotate-25" />
+                            <span className="absolute bottom-6 right-6 w-5 h-1 bg-[#451a03] rounded-full -rotate-30" />
+                            <span className="absolute top-6 right-6 w-3 h-2 bg-amber-100 rounded-full border border-amber-300" />
+                            <div className="absolute -top-1 left-1/2 -translate-x-1/2 font-mono text-xs opacity-75 animate-steam">☁</div>
                           </div>
-                        )}
+                        </div>
+                      )}
 
-                        {dish.dishGraphic?.type === 'katori' && (
-                          /* Brass Katori of Dal Makhani */
-                          <div className="w-full h-full rounded-full border-4 border-amber-500 bg-[#3a1b0a] flex items-center justify-center p-2 text-center">
-                            <span className="w-5 h-5 rounded-full bg-white/90 shadow-xs block" title="White Butter" />
-                          </div>
-                        )}
+                      {dish.id === 'dish-dal-makhani' && (
+                        /* Bukhara Dal Makhani Ladled Pool with Melting Butter - NO BOWL! */
+                        <div className="relative w-20 h-18 sm:w-24 sm:h-20 rounded-[45%_55%_65%_35%] shadow-xl flex items-center justify-center"
+                          style={{
+                            background: 'radial-gradient(circle at 45% 40%, #522510 0%, #301407 65%, #190a03 100%)',
+                          }}
+                        >
+                          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-white via-amber-50 to-amber-100 shadow-md border border-amber-200 animate-butter-melt" />
+                        </div>
+                      )}
 
-                        {dish.dishGraphic?.type === 'curry' && (
-                          /* Shahi Paneer with Cubes */
-                          <div className="w-full h-full p-2 flex items-center justify-center gap-1 flex-wrap">
-                            <span className="w-4 h-4 bg-white rounded-xs shadow-xs" />
-                            <span className="w-4 h-4 bg-white rounded-xs shadow-xs" />
-                            <span className="w-4 h-4 bg-white rounded-xs shadow-xs" />
+                      {dish.id === 'dish-shahi-paneer' && (
+                        /* Shahi Paneer Gravy Puddle with Cubes - NO BOWL! */
+                        <div className="relative w-20 h-18 sm:w-24 sm:h-20 rounded-[50%_40%_60%_45%] shadow-xl p-1.5 flex items-center justify-center"
+                          style={{
+                            background: 'radial-gradient(circle at 40% 35%, #ea580c 0%, #c2410c 60%, #7c2d12 100%)',
+                          }}
+                        >
+                          <div className="flex items-center gap-1">
+                            <span className="w-4 h-4 bg-white rounded-xs shadow-md border-t border-amber-300 -rotate-6" />
+                            <span className="w-4 h-4 bg-white rounded-xs shadow-md border-t border-amber-300 rotate-12" />
                           </div>
-                        )}
+                        </div>
+                      )}
 
-                        {dish.dishGraphic?.type === 'bread' && (
-                          /* Butter Naan */
-                          <div className="text-center">
-                            <span className="text-3xl sm:text-4xl block">🫓</span>
-                          </div>
-                        )}
+                      {dish.dishGraphic?.type === 'bread' && (
+                        /* Butter Naan flatbread directly on leaf */
+                        <div className="relative w-20 h-18 sm:w-26 sm:h-22 rounded-[30%_70%_50%_50%] shadow-xl border border-amber-400/40"
+                          style={{
+                            background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #d97706 100%)',
+                          }}
+                        >
+                          <span className="absolute top-3 left-4 w-2.5 h-1.5 bg-[#451a03] rounded-full opacity-80" />
+                          <span className="absolute bottom-4 right-5 w-3 h-2 bg-[#451a03] rounded-full opacity-80" />
+                        </div>
+                      )}
 
-                        {dish.dishGraphic?.type === 'sweet' && (
-                          /* Gulab Jamun */
-                          <div className="text-center">
-                            <span className="text-2xl sm:text-3xl block">🍮</span>
-                          </div>
-                        )}
-                      </div>
+                      {dish.dishGraphic?.type === 'sweet' && (
+                        /* Gulab Jamun sweet dumplings in syrup pool */
+                        <div className="relative w-18 h-16 sm:w-22 sm:h-18 rounded-full bg-amber-500/20 p-1.5 flex items-center justify-center gap-1 border border-amber-400/30">
+                          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#78350f] via-[#451a03] to-[#290e02] shadow-md border border-amber-900" />
+                          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#78350f] via-[#451a03] to-[#290e02] shadow-md border border-amber-900" />
+                        </div>
+                      )}
+
+                      {dish.id === 'dish-paneer-tikka' && (
+                        /* Amritsari Paneer Tikka cubes */
+                        <div className="flex items-center gap-1 bg-amber-950/40 p-1 rounded-xl shadow-md border border-amber-900/30">
+                          <div className="w-5 h-5 rounded-xs bg-red-600 shadow-sm" />
+                          <div className="w-4 h-4 rounded-xs bg-emerald-600 shadow-xs" />
+                          <div className="w-5 h-5 rounded-xs bg-red-600 shadow-sm" />
+                        </div>
+                      )}
+
+                      {dish.dishGraphic?.type === 'crisp' && (
+                        /* Papad or chips */
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full shadow-md border border-yellow-500/50"
+                          style={{
+                            background: 'radial-gradient(circle at 45% 45%, #fef08a 0%, #facc15 65%, #ca8a04 100%)',
+                          }}
+                        />
+                      )}
+
+                      {dish.dishGraphic?.type === 'chutney' && (
+                        /* Chutney dollops */
+                        <div className="flex items-center gap-1">
+                          <div className="w-5 h-5 rounded-full bg-emerald-600 shadow-sm" />
+                          <div className="w-5 h-5 rounded-full bg-amber-500 shadow-sm" />
+                        </div>
+                      )}
+
+                      {dish.dishGraphic?.type === 'drizzle' && (
+                        <div className="text-xl">🧈</div>
+                      )}
 
                       {/* Floating Dish Badge Tag */}
-                      <div className="mt-1.5 bg-[#0a1f10]/90 text-white border border-[#4ade80] px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold shadow-md whitespace-nowrap flex items-center gap-1">
-                        <Check className="w-3 h-3 text-[#4ade80]" />
+                      <div className="mt-1 bg-[#0a1f10]/90 text-white border border-[#4ade80] px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold shadow-md whitespace-nowrap flex items-center gap-1">
+                        <Check className="w-2.5 h-2.5 text-[#4ade80]" />
                         <span>{dish.name}</span>
                       </div>
                     </div>
