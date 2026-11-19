@@ -91,7 +91,7 @@ export function GuestbookLedger() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="w-full max-w-6xl mx-auto space-y-6">
       {/* Header */}
       <div className="bg-[var(--paper)] p-6 rounded-2xl border border-[#e2d6be] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

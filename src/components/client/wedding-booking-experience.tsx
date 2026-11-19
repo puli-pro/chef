@@ -162,7 +162,7 @@ export function WeddingBookingExperience() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-radial from-amber-500/10 to-transparent pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-radial from-emerald-500/10 to-transparent pointer-events-none" />
 
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-6">
+        <div className="relative z-10 max-w-6xl mx-auto text-center space-y-6">
           {/* Top Heritage Pill */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--color-copper)]/20 border border-[var(--color-copper)]/50 text-[var(--color-talks)] text-xs font-black uppercase tracking-widest shadow-inner">
             <Award className="w-4 h-4 text-[var(--color-talks)]" />

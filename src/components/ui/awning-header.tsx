@@ -27,8 +27,8 @@ export function AwningHeader() {
       <div className="h-5 w-full awning-scallop" />
 
       {/* Main Bar */}
-      <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 md:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 md:px-8 xl:px-12">
+        <div className="w-full flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Brand Identity */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[var(--color-copper)] flex items-center justify-center text-white shadow-inner font-serif italic text-2xl font-bold border border-amber-300/30">

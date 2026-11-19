@@ -21,8 +21,8 @@ export default function ChefDashboardPage() {
       {/* Artisanal Awning Header */}
       <AwningHeader />
 
-      {/* Main Content Stage */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-8">
+      {/* Main Content Stage - Full-Bleed Width to utilize 100% of wide screens */}
+      <main className="flex-1 w-full px-3 sm:px-6 md:px-8 xl:px-12 py-6 space-y-6">
         {/* Active Feature Render */}
         {activeTab === 'client' && <WeddingBookingExperience />}
         {activeTab === 'calendar' && <TactileCalendar />}
@@ -33,7 +33,7 @@ export default function ChefDashboardPage() {
 
       {/* Artisanal Footer */}
       <footer className="mt-auto border-t-2 border-[#dfd1b5] bg-[var(--paper)] py-6 text-center text-xs text-[var(--ink-muted)]">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-8 xl:px-12 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="font-serif italic font-bold text-sm text-[var(--ink)]">CHEF-OS</span>
             <span>• Artisanal Culinary & Logistics Engine</span>

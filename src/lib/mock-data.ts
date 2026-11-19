@@ -154,8 +154,10 @@ export const MASTER_DISHES: Dish[] = [
     vernacularName: 'शाही मलाई पनीर',
     courseCategory: 'main_curry',
     dietaryType: 'pure_veg',
-    baseServingBenchmark: 100, // quantities below are for 100 guests
+    baseServingBenchmark: 100,
     description: 'Rich royal cottage cheese simmered in silky cashew and tomato gravy',
+    leafPlacement: 'top_right',
+    dishGraphic: { type: 'curry', color: '#e87a24', garnish: 'Cream swirl & ginger julienne' },
     ingredients: [
       { ingredientId: 'ing-paneer', baseQuantity: 12.0, unit: 'kg' },
       { ingredientId: 'ing-tomato', baseQuantity: 10.0, unit: 'kg' },
@@ -174,6 +176,8 @@ export const MASTER_DISHES: Dish[] = [
     dietaryType: 'pure_veg',
     baseServingBenchmark: 100,
     description: 'Slow-cooked whole black lentils simmered for 16 hours with butter and cream',
+    leafPlacement: 'top_center',
+    dishGraphic: { type: 'katori', color: '#4a2511', garnish: 'White butter dollop' },
     ingredients: [
       { ingredientId: 'ing-urad-dal', baseQuantity: 9.0, unit: 'kg' },
       { ingredientId: 'ing-tomato', baseQuantity: 7.0, unit: 'kg' },
@@ -190,6 +194,8 @@ export const MASTER_DISHES: Dish[] = [
     dietaryType: 'pure_veg',
     baseServingBenchmark: 100,
     description: 'Fragrant basmati rice layered with garden vegetables, saffron and fried onions',
+    leafPlacement: 'center',
+    dishGraphic: { type: 'heap', color: '#f59e0b', garnish: 'Fried onions (birista) & mint' },
     ingredients: [
       { ingredientId: 'ing-rice', baseQuantity: 14.0, unit: 'kg' },
       { ingredientId: 'ing-onion', baseQuantity: 6.0, unit: 'kg' },
@@ -205,6 +211,8 @@ export const MASTER_DISHES: Dish[] = [
     dietaryType: 'pure_veg',
     baseServingBenchmark: 100,
     description: 'Crisp leavened clay-oven flatbread brushed with bubbling melted desi ghee',
+    leafPlacement: 'bottom_right',
+    dishGraphic: { type: 'bread', color: '#e2be82', garnish: 'Charred blister & coriander' },
     ingredients: [
       { ingredientId: 'ing-maida', baseQuantity: 15.0, unit: 'kg' },
       { ingredientId: 'ing-ghee', baseQuantity: 2.0, unit: 'kg' },
@@ -218,6 +226,8 @@ export const MASTER_DISHES: Dish[] = [
     dietaryType: 'pure_veg',
     baseServingBenchmark: 100,
     description: 'Delicate milk-solid dumplings soaked in rose and cardamom saffron syrup',
+    leafPlacement: 'bottom_left',
+    dishGraphic: { type: 'sweet', color: '#68220f', garnish: 'Silver vark & crushed pistachio' },
     ingredients: [
       { ingredientId: 'ing-khoya', baseQuantity: 8.0, unit: 'kg' },
       { ingredientId: 'ing-sugar', baseQuantity: 12.0, unit: 'kg' },
@@ -233,6 +243,8 @@ export const MASTER_DISHES: Dish[] = [
     dietaryType: 'pure_veg',
     baseServingBenchmark: 100,
     description: 'Charred curd-marinated cottage cheese cubes skewers with bell peppers and onions',
+    leafPlacement: 'top_left',
+    dishGraphic: { type: 'curry', color: '#dc2626', garnish: 'Chaat masala & lemon ring' },
     ingredients: [
       { ingredientId: 'ing-paneer', baseQuantity: 10.0, unit: 'kg' },
       { ingredientId: 'ing-onion', baseQuantity: 4.0, unit: 'kg' },

@@ -66,6 +66,12 @@ export interface Dish {
   ingredients: DishIngredient[];
   description?: string;
   icon?: string;
+  leafPlacement?: 'top_left' | 'top_center' | 'top_right' | 'center' | 'bottom_left' | 'bottom_right' | 'side';
+  dishGraphic?: {
+    type: 'katori' | 'curry' | 'heap' | 'bread' | 'sweet' | 'crisp';
+    color: string;
+    garnish?: string;
+  };
 }
 
 export interface MealSession {

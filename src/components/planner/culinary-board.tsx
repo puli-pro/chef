@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { useChefStore } from '@/stores/chef-store';
-import { MASTER_DISHES } from '@/lib/mock-data';
-import { Button3D } from '@/components/ui/button-3d';
 import { soundEngine } from '@/lib/sound';
+import { BananaLeafPlatter } from './banana-leaf-platter';
+import { DishConveyor } from './dish-conveyor';
 import { LiveKot } from './live-kot';
-import { Utensils, Check, Plus, Sparkles, Flame, Clock, Users, Calendar } from 'lucide-react';
+import { Calendar, Utensils, Sparkles, ChefHat } from 'lucide-react';
 
 export function CulinaryBoard() {
   const {
@@ -17,8 +17,6 @@ export function CulinaryBoard() {
     setActiveSessionId,
     toggleDishInSession,
   } = useChefStore();
-
-  const [activeCategory, setActiveCategory] = useState<string>('ALL');
 
   const currentEvent = events.find((e) => e.id === activeEventId) || events[0];
   const currentSession =
@@ -34,53 +32,52 @@ export function CulinaryBoard() {
     }
   };
 
-  const categories = [
-    { id: 'ALL', label: 'All Courses' },
-    { id: 'appetizer', label: 'Appetizers & Starters' },
-    { id: 'main_curry', label: 'Main Curries & Paneer' },
-    { id: 'dal_lentils', label: 'Dal & Lentils' },
-    { id: 'rice_biryani', label: 'Biryani & Rice' },
-    { id: 'bread_roti', label: 'Tandoor & Breads' },
-    { id: 'dessert_mithai', label: 'Mithai & Desserts' },
-  ];
-
-  const filteredDishes = MASTER_DISHES.filter((dish) => {
-    if (activeCategory === 'ALL') return true;
-    return dish.courseCategory === activeCategory;
-  });
+  const handleClearAll = () => {
+    if (currentEvent && currentSession) {
+      selectedDishIds.forEach((id) => {
+        toggleDishInSession(currentEvent.id, currentSession.id, id);
+      });
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Event Header & Event Switcher */}
-      <div className="bg-[var(--paper)] p-6 rounded-2xl border border-[#e2d6be] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+    <div className="w-full space-y-6">
+      {/* Top Banner: Event Context, Headcounts, and Date Switcher */}
+      <div className="w-full bg-[var(--paper)] p-5 sm:p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase font-extrabold tracking-widest text-[var(--color-copper)]">
-              Feature 3 & 4: Multi-Date Menu & AI Ingredient Calculator
+              Artisanal Culinary Plating Stage & Live KOT
             </span>
-            <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-[var(--color-vacant)] text-white">
+            <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase bg-[var(--color-vacant)] text-white shadow-xs">
               {currentEvent?.bookingPhase.replace('_', ' ')}
             </span>
           </div>
-          <h2 className="text-2xl font-bold font-serif text-[var(--ink)] mt-1">
+
+          <h2 className="text-2xl sm:text-3xl font-bold font-serif text-[var(--ink)] mt-1">
             {currentEvent?.eventName}
           </h2>
-          <p className="text-xs text-[var(--ink-muted)] flex items-center gap-3 mt-1">
-            <span>👤 Host: {currentEvent?.customer.fullName} ({currentEvent?.customer.phoneNumber})</span>
+
+          <div className="text-xs text-[var(--ink-muted)] flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 font-medium">
+            <span>👤 Host: <strong className="text-[var(--ink)]">{currentEvent?.customer.fullName}</strong></span>
+            <span>📱 {currentEvent?.customer.phoneNumber}</span>
             <span>📅 {currentEvent?.startDate} to {currentEvent?.endDate}</span>
-            <span>👥 {currentEvent?.totalGuestCount} Pax</span>
-          </p>
+            <span>👥 <strong className="text-[var(--color-copper)]">{currentEvent?.totalGuestCount} Total Guests</strong></span>
+          </div>
         </div>
 
-        {/* Event Selector Dropdown */}
+        {/* Switch Event Selector */}
         <div className="flex items-center gap-3 w-full lg:w-auto">
           <label className="text-xs font-bold text-[var(--ink-muted)] whitespace-nowrap">
-            Switch Event:
+            Selected Booking:
           </label>
           <select
             value={currentEvent?.id}
-            onChange={(e) => setActiveEventId(e.target.value)}
-            className="bg-[#fcfaf5] border-2 border-[#dfd1b5] rounded-xl px-3 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)] w-full lg:w-auto"
+            onChange={(e) => {
+              soundEngine.playClick();
+              setActiveEventId(e.target.value);
+            }}
+            className="bg-[#fcfaf5] border-2 border-[#dfd1b5] rounded-xl px-3.5 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)] shadow-xs w-full lg:w-auto"
           >
             {events.map((evt) => (
               <option key={evt.id} value={evt.id}>
@@ -91,8 +88,8 @@ export function CulinaryBoard() {
         </div>
       </div>
 
-      {/* Multi-Date Session Switcher Tabs */}
-      <div className="bg-[#f2e7d3] p-2 rounded-2xl border border-[#dfd1b5] flex items-center gap-2 overflow-x-auto shadow-inner">
+      {/* Multi-Date Session Navigation Tabs */}
+      <div className="w-full bg-[#eee2cb] p-2 rounded-2xl border border-[#d6c7a8] flex items-center gap-2 overflow-x-auto shadow-inner">
         {currentEvent?.sessions.map((sess) => {
           const isSelected = sess.id === currentSession?.id;
           return (
@@ -102,141 +99,77 @@ export function CulinaryBoard() {
                 soundEngine.playClick();
                 setActiveSessionId(sess.id);
               }}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 select-none ${
                 isSelected
                   ? 'bg-[var(--ink)] text-white shadow-md -translate-y-0.5'
-                  : 'bg-white/50 text-[var(--ink)] hover:bg-white hover:text-[var(--ink)]'
+                  : 'bg-white/60 text-[var(--ink)] hover:bg-white hover:text-[var(--ink)]'
               }`}
             >
               <Calendar className="w-3.5 h-3.5 text-[var(--color-talks)]" />
               <span>{sess.label}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white font-mono">
-                {sess.selectedDishIds.length} dishes
+                {sess.selectedDishIds.length} plated
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Main Two-Column Layout: Plater & Live KOT Slip */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Food Plating Stage & Menu Selector (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Active Session Info Banner */}
-          <div className="bg-[var(--paper)] p-4 rounded-2xl border border-[#dfd1b5] flex items-center justify-between shadow-sm">
+      {/* THREE-COLUMN FULL-WIDTH ARTISANAL STAGE */}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* COLUMN 1: DISH CONVEYOR & RECIPE SELECTOR (3.5 / 12 Cols) */}
+        <div className="lg:col-span-4 xl:col-span-3 bg-[var(--paper)] p-4 sm:p-5 rounded-3xl border-2 border-[#dfd1b5] shadow-md space-y-4">
+          <div className="border-b border-[#dfd1b5] pb-3 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-[var(--color-copper)]">
+                Recipe Catalog
+              </span>
+              <h3 className="font-bold text-base text-[var(--ink)]">
+                Pick Dishes to Plate
+              </h3>
+            </div>
+            <Utensils className="w-5 h-5 text-[var(--color-copper)]" />
+          </div>
+
+          {/* Dish Conveyor */}
+          <DishConveyor
+            selectedDishIds={selectedDishIds}
+            onToggleDish={handleDishToggle}
+          />
+        </div>
+
+        {/* COLUMN 2: THE BANANA LEAF & ROYAL PLATTER CENTERPIECE (5.5 / 12 Cols) */}
+        <div className="lg:col-span-8 xl:col-span-6 bg-[var(--paper)] p-4 sm:p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-lg flex flex-col items-center">
+          <div className="w-full border-b border-[#dfd1b5] pb-3 mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Utensils className="w-5 h-5 text-[var(--color-copper)]" />
+              <span className="text-xl">🌿</span>
               <div>
-                <h4 className="font-bold text-sm text-[var(--ink)]">
-                  Plating Menu for: <span className="font-serif italic text-base">{currentSession?.label}</span>
-                </h4>
-                <p className="text-xs text-[var(--ink-muted)]">
-                  Session Headcount: {currentSession?.expectedAdults} Adults + {currentSession?.expectedChildren} Children (~
-                  {(currentSession?.expectedAdults || 0) + (currentSession?.expectedChildren || 0) * 0.5} Effective Pax)
+                <h3 className="font-serif italic font-bold text-lg text-[var(--ink)]">
+                  Tactile Platter Stage: <span className="font-sans not-italic text-sm text-[var(--color-copper)]">{currentSession?.label}</span>
+                </h3>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Dishes appear directly on the leaf in traditional serving arrangement.
                 </p>
               </div>
             </div>
 
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">
-              {selectedDishIds.length} Dishes Selected
+            <span className="text-[11px] font-mono font-bold bg-[#f3ebd9] px-2.5 py-1 rounded-xl border border-[#dfd1b5] text-[var(--ink)]">
+              {(currentSession?.expectedAdults || 0) + (currentSession?.expectedChildren || 0) * 0.5} Pax
             </span>
           </div>
 
-          {/* Course Category Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  soundEngine.playClick();
-                  setActiveCategory(cat.id);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  activeCategory === cat.id
-                    ? 'bg-[var(--color-copper)] text-white shadow-sm'
-                    : 'bg-[var(--paper)] text-[var(--ink-muted)] hover:text-[var(--ink)] border border-[#dfd1b5]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Dish Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {filteredDishes.map((dish) => {
-              const isSelected = selectedDishIds.includes(dish.id);
-              return (
-                <div
-                  key={dish.id}
-                  onClick={() => handleDishToggle(dish.id)}
-                  className={`relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between select-none ${
-                    isSelected
-                      ? 'bg-[#f4faf6] border-[var(--color-vacant)] shadow-md ring-2 ring-[var(--color-vacant)]'
-                      : 'bg-[var(--paper)] border-[#dfd1b5] hover:border-[var(--color-copper)] shadow-sm'
-                  }`}
-                >
-                  <div>
-                    {/* Top row: Dietary dot & Checkmark */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-3.5 h-3.5 rounded-full flex items-center justify-center border ${
-                            dish.dietaryType === 'pure_veg'
-                              ? 'border-green-600 bg-white'
-                              : 'border-red-600 bg-white'
-                          }`}
-                        >
-                          <span
-                            className={`w-2 h-2 rounded-full ${
-                              dish.dietaryType === 'pure_veg' ? 'bg-green-600' : 'bg-red-600'
-                            }`}
-                          />
-                        </span>
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink-muted)]">
-                          {dish.courseCategory.replace('_', ' ')}
-                        </span>
-                      </div>
-
-                      <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform ${
-                          isSelected
-                            ? 'bg-[var(--color-vacant)] text-white scale-110 shadow-sm'
-                            : 'bg-[#eee3cd] text-[var(--ink-muted)]'
-                        }`}
-                      >
-                        {isSelected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                      </span>
-                    </div>
-
-                    {/* Dish Name */}
-                    <h3 className="font-bold text-base text-[var(--ink)] mt-2">
-                      {dish.name}
-                    </h3>
-                    <p className="font-serif italic text-xs text-[var(--color-copper)]">
-                      {dish.vernacularName}
-                    </p>
-
-                    <p className="text-xs text-[var(--ink-muted)] mt-1.5 line-clamp-2">
-                      {dish.description}
-                    </p>
-                  </div>
-
-                  {/* Bottom: Ingredients Preview */}
-                  <div className="mt-4 pt-2.5 border-t border-[#dfd1b5] text-[10px] text-[var(--ink-muted)] flex items-center justify-between">
-                    <span>{dish.ingredients.length} Key Ingredients</span>
-                    <span className="font-mono font-bold text-[var(--ink)]">
-                      Base {dish.baseServingBenchmark} Pax
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {/* Platter Component */}
+          <BananaLeafPlatter
+            selectedDishIds={selectedDishIds}
+            onToggleDish={handleDishToggle}
+            onClearAll={handleClearAll}
+            sessionName={currentSession?.label}
+            expectedGuests={(currentSession?.expectedAdults || 0) + (currentSession?.expectedChildren || 0) * 0.5}
+          />
         </div>
 
-        {/* Right Column: Live Kitchen Order Ticket (KOT) & AI Ingredients (5 Cols) */}
-        <div className="lg:col-span-5">
+        {/* COLUMN 3: LIVE KOT RECEIPT & WHATSAPP ENGINE (3.0 / 12 Cols) */}
+        <div className="lg:col-span-12 xl:col-span-3">
           {currentEvent && <LiveKot event={currentEvent} />}
         </div>
       </div>
