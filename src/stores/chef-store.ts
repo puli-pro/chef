@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { CateringEvent, BookingPhase, Dish } from '@/types/catering';
 import { INITIAL_EVENTS, MASTER_DISHES } from '@/lib/mock-data';
 
-export type ActiveTab = 'calendar' | 'intake' | 'planner' | 'travel';
+export type ActiveTab = 'client' | 'calendar' | 'intake' | 'planner' | 'travel';
 
 interface ChefState {
   activeTab: ActiveTab;
@@ -32,7 +32,7 @@ interface ChefState {
 }
 
 export const useChefStore = create<ChefState>((set, get) => ({
-  activeTab: 'calendar',
+  activeTab: 'client',
   setActiveTab: (tab) => set({ activeTab: tab }),
 
   events: INITIAL_EVENTS,

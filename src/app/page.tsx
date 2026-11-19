@@ -7,6 +7,7 @@ import { TactileCalendar } from '@/components/calendar/tactile-calendar';
 import { GuestbookLedger } from '@/components/intake/guestbook-ledger';
 import { CulinaryBoard } from '@/components/planner/culinary-board';
 import { HighwayCorridorPass } from '@/components/travel/highway-corridor-pass';
+import { WeddingBookingExperience } from '@/components/client/wedding-booking-experience';
 import { Calendar, UserPlus, UtensilsCrossed, Navigation, Shield, Award, Sparkles } from 'lucide-react';
 
 export default function ChefDashboardPage() {
@@ -23,6 +24,7 @@ export default function ChefDashboardPage() {
       {/* Main Content Stage */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-8">
         {/* Active Feature Render */}
+        {activeTab === 'client' && <WeddingBookingExperience />}
         {activeTab === 'calendar' && <TactileCalendar />}
         {activeTab === 'intake' && <GuestbookLedger />}
         {activeTab === 'planner' && <CulinaryBoard />}

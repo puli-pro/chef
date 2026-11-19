@@ -3,7 +3,7 @@
 import React from 'react';
 import { useChefStore, ActiveTab } from '@/stores/chef-store';
 import { soundEngine } from '@/lib/sound';
-import { Calendar, UserPlus, UtensilsCrossed, Navigation, Volume2, Sparkles } from 'lucide-react';
+import { Calendar, UserPlus, UtensilsCrossed, Navigation, Volume2, Sparkles, Heart } from 'lucide-react';
 
 export function AwningHeader() {
   const { activeTab, setActiveTab } = useChefStore();
@@ -14,6 +14,7 @@ export function AwningHeader() {
   };
 
   const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
+    { id: 'client', label: 'Book Wedding Catering', icon: <Heart className="w-4 h-4 text-rose-300" />, badge: 'Hire Chef' },
     { id: 'calendar', label: 'Chef Calendar', icon: <Calendar className="w-4 h-4" /> },
     { id: 'intake', label: 'Customer Intake', icon: <UserPlus className="w-4 h-4" /> },
     { id: 'planner', label: 'Menu & Live KOT', icon: <UtensilsCrossed className="w-4 h-4" />, badge: 'AI Calc' },
