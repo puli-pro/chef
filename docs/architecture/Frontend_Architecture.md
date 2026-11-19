@@ -409,3 +409,10 @@ Operating an application inside a commercial catering kitchen requires strict er
 4. **Extreme Contrast Highlighting:**
    * Text colors guarantee WCAG AAA contrast ($> 7:1$) against parchment backgrounds (`--ink: #1d2a1f` on `--paper: #fffdf6`).
    * Semantic calendar statuses utilize distinct colors paired with shape and icon identifiers (Green Circle for Vacant, Amber Diamond for In Talks, Red Wax Seal for Booked) ensuring legibility under bright outdoor wedding canopies and for color-blind kitchen staff.
+
+## 12. Design References 
+https://21st.dev/@kedhareswer/components/dish-orbit-carousel 
+
+https://21st.dev/@dhxwhy/components/sushi-conveyor-menu
+
+https://21st.dev/@clevision/components/shadcn-studio-hero-section-41 
