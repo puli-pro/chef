@@ -1,9 +1,14 @@
+@import url('https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=cabinet-grotesk@400,500,700,800,900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
+    /* Fonts */
+    --font-clash: "Clash Display", system-ui, sans-serif;
+    --font-cabinet: "Cabinet Grotesk", system-ui, sans-serif;
+
     /* Palette Tokens */
     --ink: #1d2a1f;            /* Deep forest slate black */
     --ink-muted: #5d6b55;      /* Herbal muted gray-green */
@@ -29,6 +34,7 @@
   }
 
   body {
+    font-family: var(--font-cabinet);
     background-color: #f7f1e4;
     color: var(--ink);
     min-height: 100vh;
@@ -38,6 +44,14 @@
     background-attachment: fixed;
     overflow-x: hidden;
   }
+}
+
+.font-clash {
+  font-family: var(--font-clash);
+}
+
+.font-cabinet {
+  font-family: var(--font-cabinet);
 }
 
 /* Awning Scallop Header Border */

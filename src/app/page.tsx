@@ -22,7 +22,7 @@ export default function ChefDashboardPage() {
       <AwningHeader />
 
       {/* Main Content Stage - Full-Bleed Width to utilize 100% of wide screens */}
-      <main className="flex-1 w-full px-3 sm:px-6 md:px-8 xl:px-12 py-6 space-y-6">
+      <main className="flex-1 w-full px-3 sm:px-6 md:px-8 xl:px-12 py-3 space-y-4">
         {/* Active Feature Render */}
         {activeTab === 'client' && <WeddingBookingExperience />}
         {activeTab === 'calendar' && <TactileCalendar />}
