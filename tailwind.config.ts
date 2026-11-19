@@ -31,10 +31,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        display: ["'Clash Display'", "system-ui", "sans-serif"],
-        serif: ["'Instrument Serif'", "Georgia", "serif"],
-        sans: ["'Cabinet Grotesk'", "Inter", "system-ui", "sans-serif"],
-        mono: ["'JetBrains Mono'", "monospace"],
+        display: ["var(--font-sans)", "'Clash Display'", "system-ui", "sans-serif"],
+        serif: ["var(--font-serif)", "'Instrument Serif'", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "'Cabinet Grotesk'", "Inter", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "'JetBrains Mono'", "monospace"],
       },
       boxShadow: {
         kbtn: "0 7px 0 var(--btn-shadow, #0a110b), 0 14px 22px rgba(29, 42, 31, 0.25)",
