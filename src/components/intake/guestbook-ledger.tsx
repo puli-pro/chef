@@ -10,14 +10,20 @@ export function GuestbookLedger() {
   const { selectedDateRange, createEventFromIntake } = useChefStore();
 
   const [fullName, setFullName] = useState('Anil & Sunita Singhania');
-  const [phoneNumber, setPhoneNumber] = useState('+919811223344');
-  const [alternatePhone, setAlternatePhone] = useState('+919811223355');
+  // Phone stored without country code prefix; displayed with +91 inline
+  const [phoneRaw, setPhoneRaw] = useState('9811223344');
+  const [altPhoneRaw, setAltPhoneRaw] = useState('9811223355');
+  // Derived full number for submission
+  const phoneNumber   = `+91${phoneRaw}`;
+  const alternatePhone = `+91${altPhoneRaw}`;
   const [startDate, setStartDate] = useState(selectedDateRange.start || '2026-12-22');
   const [endDate, setEndDate] = useState(selectedDateRange.end || '2026-12-24');
+  const [dateError, setDateError] = useState<string | null>(null);
   const [guestCount, setGuestCount] = useState(500);
   const [venueAddress, setVenueAddress] = useState('Radisson Blu Grand Ballroom, Airport Expressway, New Delhi');
   const [venueLandmark, setVenueLandmark] = useState('Near Aerocity Metro Pillar 42');
-  const [selectedLangs, setSelectedLangs] = useState<string[]>(['hi', 'en']);
+  // Default: English + Telugu
+  const [selectedLangs, setSelectedLangs] = useState<string[]>(['en', 'te']);
   const [bookingPhase, setBookingPhase] = useState<'in_talks' | 'finalized'>('in_talks');
 
   const [isListening, setIsListening] = useState(false);
@@ -52,7 +58,7 @@ export function GuestbookLedger() {
       soundEngine.playBrassChime();
       setIsListening(false);
       setFullName('Dr. Mahendra Joshi');
-      setPhoneNumber('+919922001144');
+      setPhoneRaw('9922001144');
       setStartDate('2026-12-25');
       setEndDate('2026-12-26');
       setGuestCount(650);
@@ -65,6 +71,11 @@ export function GuestbookLedger() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (endDate < startDate) {
+      setDateError('End date cannot be before the start date.');
+      return;
+    }
+    setDateError(null);
     soundEngine.playBrassChime();
 
     createEventFromIntake({
@@ -176,14 +187,20 @@ export function GuestbookLedger() {
               <Phone className="w-3.5 h-3.5 text-[var(--color-vacant)]" />
               Primary WhatsApp Mobile Number *
             </label>
-            <input
-              type="tel"
-              required
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-4 py-3 font-mono font-bold text-[var(--ink)] outline-none text-base"
-              placeholder="+91 98201 XXXXX"
-            />
+            <div className="flex items-stretch border-2 border-[#dfd1b5] focus-within:border-[var(--color-copper)] rounded-xl overflow-hidden">
+              <span className="flex items-center gap-1 px-3 bg-[#ede3cf] text-[var(--ink)] font-black text-sm border-r border-[#dfd1b5] select-none whitespace-nowrap">
+                🇮🇳 +91
+              </span>
+              <input
+                type="tel"
+                required
+                value={phoneRaw}
+                onChange={(e) => setPhoneRaw(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                maxLength={10}
+                className="flex-1 bg-[#fcfaf5] px-3 py-3 font-mono font-bold text-[var(--ink)] outline-none text-base"
+                placeholder="98201 XXXXX"
+              />
+            </div>
           </div>
         </div>
 
