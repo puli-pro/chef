@@ -1,26 +1,29 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono, Instrument_Serif } from 'next/font/google';
+import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { MotionProvider } from '@/components/ui/motion-provider';
 
-const jakarta = Plus_Jakarta_Sans({
+// Display: Fraunces, a soft high-contrast serif with optical sizing (headings, month titles, names).
+const display = Fraunces({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  axes: ['opsz'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+// Interface: Hanken Grotesk, a clean grotesque with good numerals (all UI text).
+const sans = Hanken_Grotesk({
+  subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
 });
 
+// Quantities and codes.
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
-  display: 'swap',
-});
-
-const instrument = Instrument_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
   display: 'swap',
 });
 
@@ -36,9 +39,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${mono.variable} ${instrument.variable}`}>
-      <body className="antialiased selection:bg-amber-200 selection:text-amber-950 font-sans">
-        {children}
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+      <body className="antialiased font-sans">
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

@@ -2,7 +2,7 @@
 
 # Project: CHEF-OS (Automated Catering, Schedule & Ingredient Logistics Platform)
 
-**Document Version:** 2.0.0 (Master Unified Specification)  
+**Document Version:** 2.1.0 (Master Unified Specification — schema, security and structure reconciled with the architecture docs)  
 **Status:** Approved for Implementation  
 **Release Plan:**  
 * **Phase 1 (MVP - Top Priority Core):** Sprints 1–5 (Immediate Build)  
@@ -143,10 +143,10 @@ Provides the chef and banquet manager with an immediate visual calendar of all d
                                              └───────────┘
 ```
 
-* **`VACANT` (Available - Solid Green):** Date is free. Shows badge: *"Vacant & Ready to Book"*. Clicking or dragging across dates opens the Customer Intake Wizard with dates pre-filled.
-* **`IN_TALKS` (Tentative Hold - Amber):** A customer has inquired, but advance payment or menu selection is pending. Displays customer name and hold timer (default: 72 hours). Emits warning if another inquiry is attempted: *"Conflict: Tentative inquiry already exists for Rajesh Patel."*
-* **`FINALIZED` (Confirmed Booking - Solid Red):** Advance received and contract confirmed. The date is locked. Double-booking is strictly prevented by application logic and database unique constraints.
-* **`COMPLETED` / `CANCELLED` (Muted Grey):** Archived for reporting and client history.
+* **`vacant` (Available - Solid Green):** Date is free. Shows badge: *"Vacant & Ready to Book"*. Clicking or dragging across dates opens the Customer Intake Wizard with dates pre-filled.
+* **`in_talks` (Tentative Hold - Amber):** A customer has inquired, but advance payment or menu selection is pending. Displays customer name and hold timer (default: 72 hours). Emits warning if another inquiry is attempted: *"Conflict: Tentative inquiry already exists for Rajesh Patel."*
+* **`finalized` (Confirmed Booking - Solid Red):** Advance received and contract confirmed. The date is locked. Double-booking is prevented by a database exclusion constraint on (chef, date range) for finalized events, so it holds even when two people book at the same moment.
+* **`completed` / `cancelled` (Muted Grey):** Archived for reporting and client history.
 
 #### 4.1.3 Calendar Interaction Features
 * **Multi-Date Drag Selection:** Click and drag across a date span (e.g., Nov 20 to Nov 23) to initiate a multi-day event booking.
@@ -364,52 +364,55 @@ Where:
 * $D_c(d) = \max\left(0.35, \, \frac{1 + (N_c - 1) \times \gamma}{N_c}\right)$  
   * $N_c$ = Total competing dishes in that course category.
   * $\gamma$ = Course Overlap Coefficient ($0.45$ for main curries, $0.60$ for starters, $0.70$ for desserts).
-* $S_m$ = Service Mode Factor: $1.15$ for Buffet (self-service load factor), $1.00$ for Plated Thali.
+* $S_m$ = Service Mode Factor: $1.15$ for Buffet (self-service load factor), $1.10$ for Live Food Counters, $1.00$ for Plated Thali.
 
 ### 6.2 Raw Ingredient Requirement Model ($Q_{\text{raw}}$)
 For each ingredient $i$ in dish $d$:
 
 $$Q_{\text{raw}}(i, d) = P_{\text{eff}}(d) \times \text{BaseQty}(i, d) \times \left(\frac{1}{Y_i}\right) \times (1 + W_i) \times (1 + B_{\text{event}})$$
 
-* $\text{BaseQty}(i, d)$: Base quantity per standard portion (calibrated per 10-person benchmark).
+* $\text{BaseQty}(i, d)$: Recipe quantity for the dish's `base_serving_benchmark` (default 100 guests); the engine scales it by $P_{\text{eff}}(d) / \text{benchmark}$.
 * $Y_i$: **Yield Factor** (Cooked vs raw ratio: e.g., Rice yields $2.8\times$; Spinach wilts to $0.28\times$).
 * $W_i$: **Trimming & Peeling Wastage** (e.g., $12\%$ for unpeeled onions; $35\%$ for cauliflower stalks).
 * $B_{\text{event}}$: **Event Safety Buffer** ($5\%$ standard, $10\%$ for weddings, $15\%$ for open feasts).
 
 ### 6.3 Commercial Pack-Size Quantization
-The engine rounds raw decimal requirements into standard wholesale pack units:
-* Grains/Flour/Sugar: Rounded UP to nearest $25\text{ kg}$ or $50\text{ kg}$ sack if $Q > 20\text{ kg}$.
-* Cooking Oil: Rounded UP to nearest $15\text{ L}$ commercial tin.
-* Premium Spices (Cardamom, Saffron): Rounded to $50\text{ g}$ or $100\text{ g}$ sealed pouches.
+Each ingredient stores its own wholesale pack (`commercial_pack_type`, `commercial_pack_size`). The engine rounds the raw requirement **up to whole packs**: $\text{packs} = \lceil Q_{\text{raw}} / \text{pack size} \rceil$. Typical catalog settings:
+* Grains / Flour / Sugar: $25\text{ kg}$ katta or $50\text{ kg}$ bora.
+* Cooking Oil / Ghee: $15\text{ L}$ commercial tin.
+* Paneer / Khoya: $5\text{ kg}$ blocks.
+* Premium Spices (Cardamom, Saffron): $50\text{ g}$ or $100\text{ g}$ sealed pouches.
 
 ---
 
 ## 7. Chef-Centric UX/UI Architecture & Design System
 
-> **Implementation Note:** For detailed CSS variables, Tailwind v4 tokens, tactile 3D mechanical button styles (`.kbtn`), Framer Motion/GSAP animations, and Next.js 15 component implementations, refer directly to [Frontend_Architecture.md](file:///e:/Chef/docs/architecture/Frontend_Architecture.md).
+> **Canonical source:** the design tokens, `.kbtn` buttons, animations and component specs live in [Frontend_Architecture.md](../architecture/Frontend_Architecture.md). This section is a summary; if the two ever differ, the Frontend document wins.
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        CHEF-OS DESIGN SYSTEM                           │
-├───────────────────┬────────────────────┬───────────────────────────────┤
-│ COLOR SYSTEM      │ TYPOGRAPHY         │ INTERACTION TARGETS           │
-├───────────────────┼────────────────────┼───────────────────────────────┤
-│ • Slate Canvas:   │ • Display: Inter   │ • Minimum Touch Target: 48px  │
-│   #0F172A         │ • Numerics: Jet-   │ • Stepper Controls: 64x64px   │
-│ • Accent Amber:   │   Brains Mono      │ • High-Contrast Ratio:        │
-│   #F97316         │   (Tabular digits) │   WCAG AAA (7:1 Contrast)     │
-│ • Vacant: #16A34A │ • Size Scale:      │ • Persistent Screen Lock:     │
-│ • Booked: #DC2626 │   Body min 18px    │   HTML5 WakeLock API          │
-└───────────────────┴────────────────────┴───────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────┐
+│          CHEF-OS DESIGN SYSTEM — "Basil, marigold and kumkum on ivory"        │
+├──────────────────────────┬─────────────────────────┬─────────────────────────┤
+│ COLOR HIERARCHY          │ TYPOGRAPHY              │ INTERACTION TARGETS     │
+├──────────────────────────┼─────────────────────────┼─────────────────────────┤
+│ 1 Primary  basil  #1e4d3b│ Display: Fraunces       │ Minimum target: 48px    │
+│ 2 Accent   marigold #e3a008 Interface: Hanken      │ Primary actions larger  │
+│ 3 Signal   kumkum #b3261e│   Grotesk               │   where space allows    │
+│ Surface    ivory  #f4eedf│ Numbers: tabular-nums   │ Contrast: WCAG AA+      │
+│ Text       forest #1b2a22│   (JetBrains Mono for   │   (body text 6:1)       │
+│ Calendar frame    #173626│   quantities)           │ Screen Wake Lock on     │
+│                          │ Body text min 16px      │   planner & calendar    │
+└──────────────────────────┴─────────────────────────┴─────────────────────────┘
 ```
 
-1. **Greasy-Finger Touch Targets:** Minimum button target $\ge 48\text{ px} \times 48\text{ px}$; primary steppers $\ge 64\text{ px} \times 64\text{ px}$.
-2. **Glanceable Monospace Numbers:** Monospaced tabular figures (`JetBrains Mono`) legible from 3 feet away on a prep counter.
-3. **No-Modal Cooking Mode:** Slide-over sheets with sticky top dismiss bars prevent getting stuck in nested dialogs.
-4. **Universal Color Language:**
-   * Pure Vegetarian: Solid Green dot (`#16A34A`)
-   * Non-Vegetarian: Solid Red triangle (`#DC2626`)
-   * Jain (No onion/garlic): Amber leaf (`#CA8A04`)
+1. **Greasy-Finger Touch Targets:** Every tappable element $\ge 48\text{ px} \times 48\text{ px}$; primary actions and quantity steppers $\ge 64\text{ px} \times 64\text{ px}$.
+2. **Glanceable Monospace Numbers:** Tabular `JetBrains Mono` figures legible from 3 feet away on a prep counter.
+3. **No-Modal Cooking Mode:** Slide-over sheets with sticky dismiss bars instead of nested dialogs.
+4. **Status = colour + shape:** Vacant leaf-green circle, In Talks marigold diamond, Finalized kumkum seal, Completed/Cancelled grey square — readable by colour-blind staff and under bright canopies.
+5. **Universal Dietary Language:**
+   * Pure Vegetarian: green dot (`--color-diet-veg`, alias of `--status-vacant`)
+   * Non-Vegetarian: red triangle (`--color-diet-nonveg`, alias of `--status-booked`)
+   * Jain (no onion/garlic/root vegetables): amber leaf (`--color-diet-jain`)
 
 ---
 
@@ -432,7 +435,7 @@ sequenceDiagram
     App-->>Chef: Opens Customer Intake Wizard
     Chef->>Customer: "Dates are available! Let me take down your details."
     Chef->>App: Inputs Name, Mobile (+WhatsApp), Jaipur Venue, 800 Guests, Gujarati/Hindi
-    App->>DB: Stores Event as "IN_TALKS", blocks dates with Amber badge
+    App->>DB: Stores Event as "in_talks", blocks dates with Amber badge
     App-->>Chef: Dates protected against duplicate inquiries
 ```
 
@@ -488,17 +491,17 @@ sequenceDiagram
 │   CLIENT APPLICATION TIER (Next.js 15 PWA - React 19)                           │
 │   ┌─────────────────────────────────────────────────────────────────────────┐   │
 │   │ • Next.js App Router (SSR + Server Components)                          │   │
-│   │ • Tailwind CSS v4 + Motion/GSAP (Smooth mobile interactions)            │   │
+│   │ • Tailwind CSS + Framer Motion/GSAP (Smooth mobile interactions)        │   │
 │   │ • React Three Fiber (R3F) & Three.js (Optional 3D visualizer)           │   │
 │   │ • IndexedDB + Serwist/Workbox (100% Offline-First Kitchen Caching)      │   │
 │   │ • Web Speech API & HTML5 Audio (Multilingual Voice + Text-to-Speech)     │   │
 │   └────────────────────────────────────┬────────────────────────────────────┘   │
-│                                        │ HTTPS / WSS / gRPC                     │
+│                                        │ HTTPS / WSS                            │
 │                                        ▼                                        │
 │   EDGE & APPLICATION TIER (Vercel Edge Functions & Server Actions)              │
 │   ┌─────────────────────────────────────────────────────────────────────────┐   │
 │   │ • Server Actions for Mutative Transactions                              │   │
-│   │ • Vercel AI SDK (Whisper Voice Transcription & Entity Extraction)       │   │
+│   │ • AI4Bharat IndicConformer ASR + Vercel AI SDK (Entity Extraction)      │   │
 │   │ • WhatsApp Business API Gateway (Meta Graph Cloud API / Twilio)         │   │
 │   │ • Google Maps Directions API (Highway Corridor Extraction)              │   │
 │   └────────────────────────────────────┬────────────────────────────────────┘   │
@@ -510,7 +513,7 @@ sequenceDiagram
 │   │ • Row Level Security (Tenant isolation per Catering Business)           │   │
 │   │ • Realtime WebSockets (Live procurement sync between market and kitchen)│   │
 │   │ • Supabase Storage (High-res dish photos & ingredient thumbnail CDN)    │   │
-│   │ • pg_cron Extension (48-Hour Event Reminder Scheduler)                  │   │
+│   │ • pg_cron + pg_net (5-minute sweep for 48-Hour Event Reminders)         │   │
 │   └─────────────────────────────────────────────────────────────────────────┘   │
 │                                                                                 │
 └─────────────────────────────────────────────────────────────────────────────────┘
@@ -522,77 +525,79 @@ sequenceDiagram
 
 The CHEF-OS data platform manages multi-tenant catering operations across scheduling, customer intake, multi-date menus, and commercial procurement.
 
-> **Implementation Note:** For the complete production PostgreSQL DDL migrations (13 tables, custom enums, compound indexes, triggers, and Row Level Security policies) and declarative Prisma ORM schema models, refer directly to [Backend_Architecture.md#4-database-architecture](file:///e:/Chef/docs/architecture/Backend_Architecture.md#4-database-architecture) and [Backend_Architecture.md#13-declarative-prisma-data-models-schemaprisma](file:///e:/Chef/docs/architecture/Backend_Architecture.md#13-declarative-prisma-data-models-schemaprisma).
+> **Implementation Note:** The single source of truth is the SQL in `supabase/migrations/`. The full DDL (13 tables, enums, exclusion constraint, indexes, triggers and Row Level Security) is in [Backend_Architecture.md §4](../architecture/Backend_Architecture.md#4-database-architecture), and the introspected Prisma models are in [§13](../architecture/Backend_Architecture.md#13-prisma-data-models-prismaschemaprisma).
 
 ### 10.1 Logical Entity Relationship Overview
 
 ```
-organizations ──< chefs ──< chef_calendar_schedules
-      │
-      ├──< customers
-      │
-      └──< events ──< event_meal_sessions ──< session_menu_items >── dishes
-                │                                                        │
-                └──< grocery_checklists >── ingredients <── dish_ingredients
-                │
-                └──< scheduled_reminders
-                │
-                └──< vendors
+organizations ──< staff_members ──< chef_time_off
+      │                │ (assigned_chef_id)
+      ├──< customers   │
+      │       │        │
+      │       └──< events >──┘
+      │              ├──< event_meal_sessions ──< session_menu_items >── dishes ──< dish_ingredients >── ingredients
+      │              ├──< grocery_checklists >── ingredients
+      │              │          └──> vendors
+      │              └──< scheduled_reminders
+      └──< vendors
 ```
+
+**Calendar rule:** a chef's day is derived from `events` and `chef_time_off`. A date is **vacant** when no event or time-off covers it; otherwise it shows the covering event's `booking_phase`. There is no per-date calendar table to keep in sync.
 
 ### 10.2 Domain Entity Responsibilities
 
-| Entity | Domain Role | Key Attributes & Constraints | Business Lifecycle / State Machine |
+Every table except `organizations` carries `organization_id`, which Row Level Security uses for tenant isolation.
+
+| Entity | Domain Role | Key Attributes & Constraints | Lifecycle / State Machine |
 |---|---|---|---|
-| **`organizations`** | Catering business tenant | `id`, `business_name`, `owner_phone`, `currency` | Root tenant for multi-tenant Row Level Security (RLS). |
-| **`chefs`** | Head chefs & kitchen staff | `id`, `org_id`, `full_name`, `phone_number`, `is_master` | Assigned to events; receives automated WhatsApp route reminders. |
-| **`chef_calendar_schedules`** | Availability date ledger | `id`, `chef_id`, `schedule_date`, `booking_phase` | `vacant` → `in_talks` → `finalized` → `completed`. |
-| **`customers`** | Banquet hosts & wedding clients | `id`, `org_id`, `full_name`, `phone_number`, `languages` | Captures vernacular preferences for translated ingredient lists. |
-| **`events`** | Multi-day catering bookings | `id`, `org_id`, `customer_id`, `dates`, `venue_gps` | Connects intake details, macro highway route, and all sessions. |
-| **`event_meal_sessions`** | Specific meal services | `id`, `event_id`, `session_date`, `type`, `headcounts` | Subdivides days into Breakfast, Lunch, High Tea, Dinner. |
-| **`dishes`** | Master recipe catalog | `id`, `name`, `course_category`, `base_serving_benchmark` | Categorized by course for menu cannibalization scaling. |
-| **`ingredients`** | Raw materials & staples | `id`, `canonical_name`, `yield_factor`, `wastage_pct` | Basis for mathematical raw weight scaling and pack quantization. |
-| **`dish_ingredients`** | Recipe bill of materials | `dish_id`, `ingredient_id`, `base_quantity`, `unit` | Ratios normalized per base serving benchmark (e.g. 100 pax). |
-| **`session_menu_items`** | Dishes assigned to meals | `session_id`, `dish_id`, `custom_serving_override` | Represents the chosen menu for each specific event session. |
-| **`scheduled_reminders`** | 48-Hour reminder queue | `event_id`, `scheduled_for`, `macro_route`, `status` | `pending` → `sent` → `failed`. Swept hourly by `pg_cron`. |
-| **`vendors`** | Wholesale market suppliers | `org_id`, `vendor_name`, `category`, `phone_number` | Segregated procurement routing (Mandi, Kirana, Dairy, Meat). |
-| **`grocery_checklists`** | Procurement audit slip | `event_id`, `ingredient_id`, `quantities`, `is_purchased` | Shared real-time checklist for market runners and kitchen stock. |
+| **`organizations`** | Catering business tenant | `business_name`, `phone_number`, `base_latitude/longitude` (route origin), `timezone` | Root tenant. |
+| **`staff_members`** | Owners, chefs, market runners | `auth_user_id`, `full_name`, `phone_number`, `role` (`business_owner` / `head_chef` / `procurement_runner` / `read_only_staff`) | Role drives permissions; head chefs are assigned to events and receive route reminders. |
+| **`chef_time_off`** | Personal unavailability | `chef_id`, `start_date`, `end_date`, `reason` | Shown as unavailable on the calendar. |
+| **`customers`** | Banquet hosts & wedding clients | `full_name`, `phone_number` (E.164, unique per org), `alternate_phone`, `preferred_languages` | First language sets the WhatsApp message language. |
+| **`events`** | Multi-day catering bookings (the calendar) | `customer_id`, `assigned_chef_id`, `start_date`, `end_date`, `reporting_time`, `booking_phase`, `hold_expires_at`, venue + GPS, `macro_route_corridor` | `in_talks` → `finalized` → `completed`, or `cancelled`. Finalized events cannot overlap for the same chef. |
+| **`event_meal_sessions`** | Meal services per date | `event_id`, `session_date`, `session_type`, `label`, `expected_adults`, `expected_children` | One row per date + meal (Breakfast, Lunch, High Tea, Dinner, Midnight Counter). |
+| **`dishes`** | Recipe catalog | `name`, `course_category`, `dietary_type`, `base_serving_benchmark` (default 100) | Course category drives buffet cannibalization scaling. |
+| **`ingredients`** | Raw materials & staples | `canonical_name`, `vernacular_names`, `yield_factor`, `wastage_percentage`, `commercial_pack_type/size` | Basis for raw-weight scaling and pack rounding. |
+| **`dish_ingredients`** | Recipe bill of materials | `dish_id`, `ingredient_id`, `base_quantity`, `unit` | Quantities are per `base_serving_benchmark` guests. |
+| **`session_menu_items`** | Dishes chosen for a session | `session_id`, `dish_id`, `custom_serving_override` | The menu for each session. |
+| **`scheduled_reminders`** | 48-hour reminder queue & dispatch log | `event_id`, `scheduled_for`, `status`, `attempts`, `whatsapp_message_id` | `pending` → `processing` → `sent` → `delivered` / `read`; retries, then `dead_letter`. Created by a trigger when an event is finalized; swept every 5 minutes. |
+| **`vendors`** | Wholesale suppliers | `vendor_name`, `specialty_category`, `phone_number` | Segregated procurement (Mandi, Kirana, Dairy, Meat). |
+| **`grocery_checklists`** | Shared procurement checklist | `event_id`, `ingredient_id`, quantities, `is_purchased`, `updated_at` | Real-time, offline-capable; last write wins on `updated_at`. |
 
 ---
 
 ## 11. Functional API & Server Action Specifications
 
-CHEF-OS mutative operations are executed as transactional Server Actions, ensuring data consistency and immediate mobile client feedback.
+All mutations are Server Actions (`'use server'`) validated with Zod. The organization is always taken from the signed-in user's session, never from client input.
 
-> **Implementation Note:** For the complete TypeScript Server Action implementation source code, Zod runtime validation schemas, and Meta WhatsApp Cloud API webhooks, refer directly to [Backend_Architecture.md#14-api-design-server-action-contracts--validation-schemas](file:///e:/Chef/docs/architecture/Backend_Architecture.md#14-api-design-server-action-contracts--validation-schemas) and [Backend_Architecture.md#15-meta-whatsapp-cloud-api-webhook--inbound-handler](file:///e:/Chef/docs/architecture/Backend_Architecture.md#15-meta-whatsapp-cloud-api-webhook--inbound-handler).
+> **Implementation Note:** Source code, Zod schemas and the WhatsApp webhook are in [Backend_Architecture.md §14](../architecture/Backend_Architecture.md#14-server-action-contracts--validation) and [§15](../architecture/Backend_Architecture.md#15-meta-whatsapp-webhook--inbound-handler).
 
 ### 11.1 Functional Operation Contracts
 
 #### 1. `checkAndHoldCalendarDates` (Feature 1: Availability Engine)
-* **Functional Scope:** Queries target date range for conflicting `FINALIZED` bookings. If dates are free, creates a tentative `IN_TALKS` hold with an expiration timestamp. If finalized conflict exists, blocks action and returns colliding event details.
-* **Input Parameters:** `businessId: UUID`, `startDate: Date`, `endDate: Date`, `customerId: UUID`, `eventName: string`.
-* **Output Payload:** `{ success: boolean, eventId?: UUID, conflictDetails?: { eventName: string, date: string } }`.
+* **Functional Scope:** Checks the chef's date range. A `finalized` overlap blocks the request and returns the colliding event. Overlapping `in_talks` holds are allowed but returned as warnings. Creates the event as `in_talks` (72-hour hold) or `finalized` (business owner only). The database exclusion constraint is the final guarantee against double-booking.
+* **Input Parameters:** `customerId: UUID`, `assignedChefId: UUID`, `eventName: string`, `startDate: YYYY-MM-DD`, `endDate: YYYY-MM-DD` (≥ start), `reportingTime: HH:MM` (default 06:00), `totalGuestCount: number`, `venueAddress: string`, `bookingPhase: 'in_talks' | 'finalized'`.
+* **Output Payload:** `{ success: true, eventId: UUID, tentativeOverlaps: { eventName, startDate }[] }` or `{ success: false, error: string, conflictDetails?: { eventName, startDate, endDate } }`.
 
 #### 2. `registerCustomerIntake` (Feature 2: Banquet Guestbook Ledger)
-* **Functional Scope:** Upserts customer profile by verified phone number, creates an event record with multi-date duration, venue GPS, and headcounts, and schedules the 48-hour prior travel reminder in `scheduled_reminders`.
-* **Input Parameters:** `businessId: UUID`, `customer: { fullName, phone, altPhone, preferredLanguages }`, `event: { eventName, dates, guestCount, venueAddress, landmark }`.
-* **Output Payload:** `{ success: boolean, customerId: UUID, eventId: UUID }`.
+* **Functional Scope:** Upserts the customer by phone number, then calls the same availability check as contract 1 and creates the event with one meal session per date. The 48-hour reminder is created by the database when the event becomes `finalized`.
+* **Input Parameters:** `customer: { fullName, phoneNumber (E.164), alternatePhone?, preferredLanguages[] }`, `event: { eventName, eventType, startDate, endDate, reportingTime, assignedChefId, totalGuestCount (> 0), venueAddress, venueLandmark, venueLatitude?, venueLongitude?, bookingPhase }`.
+* **Output Payload:** `{ success: boolean, customerId?: UUID, eventId?: UUID, error?: string, conflictDetails? }`.
 
 #### 3. `saveSessionMenuDishes` (Feature 3: Multi-Date Menu Plater)
-* **Functional Scope:** Attaches selected dishes to specified meal sessions (Breakfast, Lunch, Dinner). Validates that dish courses meet catering balance guidelines.
+* **Functional Scope:** Replaces the dish list of one meal session and validates course balance.
 * **Input Parameters:** `eventId: UUID`, `sessionId: UUID`, `dishIds: UUID[]`.
 * **Output Payload:** `{ success: boolean, totalDishesSelected: number }`.
 
 #### 4. `calculateAndDispatchIngredients` (Feature 4: AI Scaling & Customer WhatsApp)
-* **Functional Scope:** Aggregates ingredients across all sessions in a multi-date booking, applies buffet cannibalization factors ($\gamma$) and ingredient yield/wastage coefficients, rounds to commercial pack sizes, formats a localized message in the customer's preferred language, and transmits via Meta WhatsApp Cloud API.
+* **Functional Scope:** Aggregates ingredients across all sessions, applies cannibalization ($\gamma$), yield, wastage and safety buffer, rounds up to whole commercial packs, formats the message in the customer's first preferred language and sends it via the Meta WhatsApp Cloud API. Uses the same pure calculator as the live KOT.
 * **Input Parameters:** `eventId: UUID`.
-* **Output Payload:** `{ success: boolean, whatsappMessageId?: string, aggregatedItemCount: number, error?: string }`.
+* **Output Payload:** `{ success: boolean, aggregatedItemCount: number, whatsappMessageId?: string, error?: string }`.
 
 #### 5. `trigger48HourTravelGuidance` (Feature 5: Chef Route Reminder)
-* **Functional Scope:** Evaluates events occurring within the next 48 hours. Calls Google Maps Directions API, strips turn-by-turn minutiae, isolates the main State/National highway corridor and key bypass town, and sends an automated reminder pass to the Chef's WhatsApp with a 1-tap navigation deep-link.
-* **Input Parameters:** `eventId: UUID` (triggered automatically via `pg_cron` worker or manual test trigger).
-* **Output Payload:** `{ success: boolean, highwayCorridor: string, mapsDeepLink: string, sentAt: Date }`.
-```
+* **Functional Scope:** Normally automatic: pg_cron runs every 5 minutes and the `process-reminders` Edge Function sends every reminder whose `scheduled_for` (event start − 48 h, organization timezone) has passed. It computes the highway corridor from the organization's base location to the venue, caches it on the event and sends the chef a WhatsApp reminder with a Google Maps link. This Server Action runs the same steps on demand for testing.
+* **Input Parameters:** `eventId: UUID`.
+* **Output Payload:** `{ success: boolean, highwayCorridor: string, mapsDeepLink: string | null, sentAt: string }`.
 
 ---
 
@@ -611,7 +616,7 @@ CHEF-OS mutative operations are executed as transactional Server Actions, ensuri
 
 | Real-World Scenario | Impact | System Defense & Mitigation Strategy |
 |---|---|---|
-| **Attempted Double-Booking** | Two customers want the same auspicious wedding date. | System checks calendar: if date is `FINALIZED`, booking is blocked with alert. If `IN_TALKS`, system alerts chef of existing tentative hold with expiration timestamp. |
+| **Attempted Double-Booking** | Two customers want the same auspicious wedding date. | System checks calendar: if date is `finalized`, booking is blocked with alert. If `in_talks`, system alerts chef of existing tentative hold with expiration timestamp. |
 | **Sudden Headcount Surge (+30%)** | 1,000 guests arrive instead of 750. | **"Emergency +20% Kitchen Booster" Button:** 1-tap recalculation creates an immediate supplemental procurement list for quick-cook buffer dishes (Jeera Rice, Dal Tadka, Paneer Bhurji) that take $< 30$ mins. |
 | **Inaccurate Highway Navigation** | Standard GPS guides transport truck onto broken rural dirt road. | **Macro Route Guidance Engine:** Forces routing along validated State/National highway corridors, explicitly advising the bypass town and warning against damaged rural shortcuts. |
 | **Market Ingredient Shortage** | Key ingredient unavailable at wholesale mandi. | **Culinary Substitution Engine:** Suggests validated culinary alternatives (e.g. Tomato puree + curd blend if fresh tomato price spikes $3\times$). |
@@ -651,11 +656,17 @@ Feature: Chef Availability Calendar
   So that I never double-book dates or lose track of customer inquiries.
 
   Scenario: Prevent double booking a finalized date
-    Given Chef Anand has a "FINALIZED" booking for "Verma Wedding" on 15 Dec 2026
-    When a user attempts to create a new event intake including 15 Dec 2026
-    Then the calendar must flag 15 Dec 2026 in RED with status "FINALIZED"
-    And the system must disable the "Confirm Dates" button
-    And a schedule collision dialog must appear: "Date is already booked for Verma Wedding".
+    Given Chef Anand has a "finalized" booking for "Verma Wedding" on 15 Dec 2026
+    When a user selects a date range including 15 Dec 2026 for Chef Anand
+    Then the calendar must flag 15 Dec 2026 in RED with status "Finalized"
+    And the "Onboard Customer" and "Save in Ledger" actions must be disabled for that range
+    And a schedule collision dialog must appear: "Date is already booked for Verma Wedding"
+    And if the request reaches the server anyway, it must be rejected and no event created.
+
+  Scenario: Reschedule moves the reminder
+    Given a finalized event on 20 Dec 2026 with reporting time 06:00 IST
+    When the start date is changed to 22 Dec 2026
+    Then the pending reminder must move to 06:00 IST on 20 Dec 2026.
 ```
 
 #### Scenario 2: Multi-Date Ingredient Aggregation & Customer WhatsApp Delivery
@@ -667,12 +678,14 @@ Feature: Multi-Date AI Ingredient Aggregation and WhatsApp Delivery
 
   Scenario: Aggregating ingredients across a 2-day wedding
     Given an event spanning 2 dates with 500 guests each day
-    And Day 1 Dinner includes "Shahi Paneer" requiring 40 kg onions
-    And Day 2 Lunch includes "Dal Makhani" requiring 25 kg onions
+    And onions are sold in 50 kg sacks
+    And after yield, wastage and safety buffer, Day 1 Dinner needs 40 kg raw onions
+    And after yield, wastage and safety buffer, Day 2 Lunch needs 25 kg raw onions
     When the user triggers "Calculate & Send to Customer via WhatsApp"
-    Then the AI engine must consolidate the onion demand into a single line item of "65 kg Onions"
-    And the system must format the message in the customer's preferred language
-    And the WhatsApp message must be delivered to the customer's phone number within 5 seconds.
+    Then the engine must show a single onion line with an exact quantity of 65 kg
+    And the procurement quantity must be rounded up to "2 x 50kg Bora (100 kg)"
+    And the message must be written in the customer's first preferred language
+    And the WhatsApp Cloud API must accept the message within 5 seconds.
 ```
 
 #### Scenario 3: 48-Hour Reminder with Shortest Macro Highway Route
@@ -683,9 +696,11 @@ Feature: 48-Hour Event Reminder and Route Corridor Guidance
   So that my kitchen transport arrives safely without getting lost in village roads.
 
   Scenario: Automated 48-hour trigger
-    Given a confirmed event scheduled to start at 06:00 on 20 Dec 2026
-    When the system clock strikes 06:00 on 18 Dec 2026 (exactly 48 hours prior)
-    Then an automated reminder notification must be dispatched to the Chef's WhatsApp
+    Given a finalized event on 20 Dec 2026 with a crew reporting time of 06:00 IST
+    Then its reminder must be scheduled for 06:00 IST on 18 Dec 2026 (exactly 48 hours prior)
+    And no reminder may be sent before that time
+    When the system clock passes 06:00 IST on 18 Dec 2026
+    Then the reminder must be dispatched to the Chef's WhatsApp within 5 minutes
     And the message must state the event name, location, and guest count
     And the message must include the Macro Route Guidance naming the key connecting highway and bypass town
     And a direct Google Maps link with the exact GPS coordinates must be attached.
@@ -696,178 +711,124 @@ Feature: 48-Hour Event Reminder and Route Corridor Guidance
 ## 15. End-User Operating Guides & Procedures
 
 ### 15.1 Quick-Start Guide for Banquet Managers & Caterers
-1. **Check Availability:** Open the Calendar. Verify if dates are green (`VACANT`).
-2. **Onboard Customer:** Tap the vacant date range. Enter client name, mobile number, venue landmark, and expected headcount. Save as `IN_TALKS` or `FINALIZED`.
+1. **Check Availability:** Open the Calendar. Verify if dates are green (`vacant`).
+2. **Onboard Customer:** Tap the vacant date range. Enter client name, mobile number, venue landmark, and expected headcount. Save as `in_talks` or `finalized`.
 3. **Plan Menus by Date:** Tap into the event. Select dishes for each date and meal session (Lunch, Dinner, etc.).
 4. **Send Ingredients to Customer:** Tap **"Send Ingredients to Customer via WhatsApp"**. The customer receives the consolidated grocery list in seconds.
-5. **Relax on Logistics:** 48 hours before the event, the Chef receives an automated reminder with the recommended highway corridor and 1-tap Google Maps navigation.
+5. **Relax on Logistics:** 48 hours before the crew reporting time on the first day, the Chef receives an automated reminder with the recommended highway corridor and 1-tap Google Maps navigation.
 
 
 ---
 
 ## 16. Project Folder & Repository Structure
 
-The CHEF-OS repository adheres to the Next.js 15 App Router standard, integrated with modular architecture rules, Claude Code developer automation conventions (as documented in `.claude/` and `CLAUDE.md`), and strict separation of presentation, business logic, and database access.
+This is the **canonical** layout; the Frontend and Backend architecture documents link here instead of keeping their own copies. It follows the Next.js 15 App Router conventions with a strict split between UI (`components/`), pure business logic (`services/`), server-only data access (`server/`, `lib/db.ts`) and the database (`supabase/`).
+
+**Naming rules** (also in `CLAUDE.md`): files and folders are `kebab-case` (`calendar-grid.tsx`); React components are exported in `PascalCase` (`export function CalendarGrid`); hooks are `use-*.ts`; stores are `*-store.ts`; Server Actions are `camelCase` verb-noun functions in `*-actions.ts`; database tables are `snake_case`.
 
 ```text
 e:/Chef/
-├── .claude/                                  # Claude Code configuration & agent definitions
-│   ├── hooks/                                # Deterministic lifecycle scripts
-│   │   ├── PostToolUse.sh                    # Auto-commits or validates after edits
-│   │   ├── SessionStart.sh                   # Ingests project context on agent startup
-│   │   └── PreCompact.sh                     # Serializes active state before context compaction
-│   ├── commands/                             # Project-level slash commands
-│   │   ├── ship.md                           # Lint, type-check, test, and release command
-│   │   └── review.md                         # Code review and security inspection prompt
-│   ├── skills/                               # Canonical tool-invokable agent skills
-│   │   ├── ingredient-math/                  # Yield factor & cannibalization logic
-│   │   │   └── SKILL.md
-│   │   └── whatsapp-formatter/               # Vernacular grocery list templating
-│   │       └── SKILL.md
-│   ├── agents/                               # Specialized subagents with isolated context
-│   │   ├── code-reviewer.md                  # PR diff and type safety reviewer
-│   │   ├── security-auditor.md               # RLS policy and injection scanner
-│   │   └── test-generator.md                 # Gherkin and Vitest suite builder
-│   ├── rules/                                # Path-scoped engineering rules
-│   │   ├── api-conventions.md                # Server Action & Zod validation rules
-│   │   └── code-style.md                     # TypeScript strict & Tailwind conventions
-│   ├── settings.json                         # Global permissions, model preferences, hooks
-│   └── settings.local.json                   # Local developer overrides (gitignored)
-├── .github/                                  # Continuous integration & automation
-│   └── workflows/
-│       ├── ci.yml                            # Lint, type-check, prisma validate, test
-│       └── deploy.yml                        # Vercel preview & production release pipeline
-├── docs/                                     # Canonical Product & Technical Documentation
-│   ├── prd/
-│   │   └── PRD.md                            # Master Unified Product Requirements Document
+├── .claude/                          # Claude Code project settings (launch.json; settings.local.json is gitignored)
+├── .github/workflows/
+│   ├── ci.yml                        # lint, type-check, prisma validate, tests
+│   └── deploy.yml                    # Vercel preview & production, supabase db push
+├── docs/
+│   ├── prd/PRD.md                    # This document
 │   ├── architecture/
-│   │   ├── Frontend_Architecture.md          # Artisanal UI/UX architecture & components
-│   │   └── Backend_Architecture.md           # API design, database schemas, queues, voice
+│   │   ├── Frontend_Architecture.md  # Design system, components, state
+│   │   └── Backend_Architecture.md   # Schema, RLS, jobs, integrations
 │   └── design-research/
-│       └── inspiration_site.html             # Offline benchmark capture (Roll Call Shawarma Bar)
-├── prisma/                                   # Prisma ORM schema & migrations
-│   ├── schema.prisma                         # Declarative data models & relationships
-│   └── migrations/                           # Incremental SQL migration history
-├── public/                                   # Static assets, sound effects, PWA manifests
-│   ├── sounds/                               # Kitchen auditory chimes & thuds
-│   │   ├── acoustic-click.mp3
-│   │   └── brass-bell-chime.mp3
-│   ├── icons/                                # PWA masks & high-contrast kitchen icons
-│   ├── fonts/                                # Clash Display & Cabinet Grotesk font files
-│   └── manifest.json                         # Progressive Web App manifest
+│       └── inspiration_site.html     # Offline benchmark capture
+├── public/
+│   ├── icons/                        # PWA & high-contrast kitchen icons
+│   ├── sounds/                       # Optional recorded chimes (default sounds are synthesized)
+│   └── manifest.json                 # PWA manifest
+├── prisma/
+│   └── schema.prisma                 # Introspected from the database (`prisma db pull`)
+├── supabase/
+│   ├── config.toml                   # Local Supabase CLI config
+│   ├── migrations/                   # SOURCE OF TRUTH: schema, RLS, triggers, cron (SQL)
+│   │   ├── 0001_core_schema.sql
+│   │   ├── 0002_rls.sql
+│   │   └── 0003_reminders.sql
+│   ├── seed.sql                      # Demo organization, dishes, ingredients
+│   └── functions/
+│       ├── process-reminders/index.ts   # 48-hour route reminder dispatcher
+│       └── _shared/                     # whatsapp.ts, maps.ts, messages.ts
 ├── src/
-│   ├── app/                                  # Next.js 15 App Router
-│   │   ├── (auth)/                           # Unauthenticated routes (Phone OTP login)
-│   │   │   └── login/
-│   │   │       └── page.tsx
-│   │   ├── (dashboard)/                      # Authenticated Chef & Manager workspace
-│   │   │   ├── layout.tsx                    # Shared awning canopy, persistent bottom navigation
-│   │   │   ├── page.tsx                      # Dashboard home: upcoming events & quick calendar
-│   │   │   ├── calendar/                     # Feature 1: Tactile Availability Pegboard
-│   │   │   │   └── page.tsx
-│   │   │   ├── intake/                       # Feature 2: Banquet Guestbook Intake Ledger
-│   │   │   │   └── page.tsx
-│   │   │   ├── planner/                      # Feature 3 & 4: Multi-Date Plater & Live KOT
-│   │   │   │   └── [eventId]/
-│   │   │   │       ├── page.tsx
-│   │   │   │       └── loading.tsx
-│   │   │   └── travel/                       # Feature 5: 48-Hour Macro Highway Pass
-│   │   │       └── [eventId]/
-│   │   │           └── page.tsx
-│   │   ├── api/                              # Route Handlers & Webhooks
-│   │   │   ├── webhooks/
-│   │   │   │   └── whatsapp/                 # Inbound Meta Cloud API WhatsApp webhooks
-│   │   │   │       └── route.ts
-│   │   │   └── voice/
-│   │   │       └── transcribe/               # Indic ASR voice transcription route
-│   │   │           └── route.ts
-│   │   ├── globals.css                       # Tailwind v4 theme, awning scallops, .kbtn styles
-│   │   └── layout.tsx                        # Root layout with font definitions & sound providers
-│   ├── components/                           # Reusable UI & Domain Components
-│   │   ├── ui/                               # Primitives (21st.dev inspired & custom 3D)
-│   │   │   ├── button-3d.tsx                 # Tactile mechanical press button (.kbtn)
-│   │   │   ├── paper-ticket.tsx              # Perforated KOT receipt card container
-│   │   │   ├── awning-header.tsx             # Scalloped canopy restaurant border
-│   │   │   ├── voice-mic-button.tsx          # Audio recording ripple mic button
-│   │   │   └── modal-sheet.tsx               # Spring physics drawer for mobile
-│   │   ├── calendar/                         # Calendar Domain Components
-│   │   │   ├── availability-grid.tsx         # Month pegboard with vacant/talks/finalized chips
-│   │   │   ├── date-range-picker.tsx         # Multi-date fluid connection visualizer
-│   │   │   └── collision-alert-modal.tsx     # Double-booking guard warning dialog
-│   │   ├── intake/                           # Customer Intake Domain Components
-│   │   │   ├── ledger-form.tsx               # Parchment guestbook fields with validation
-│   │   │   ├── vernacular-selector.tsx       # Language badge picker (Hi, Te, Ta, Gu, Mr)
-│   │   │   └── landmark-suggest.tsx          # Google Maps venue landmark autocomplete
-│   │   ├── planner/                          # Menu & Ingredient Domain Components
-│   │   │   ├── culinary-board.tsx            # Interactive plating stage with dish tokens
-│   │   │   ├── session-tabs.tsx              # Multi-date Breakfast/Lunch/Dinner switcher
-│   │   │   ├── live-kot-ticket.tsx           # Pinned slip with live ingredient tally
-│   │   │   └── dish-search-palette.tsx       # Fast fuzzy dish selector with dietary tags
-│   │   └── travel/                           # Logistics & Routing Components
-│   │       ├── highway-corridor-card.tsx     # Macro highway badge & bypass town highlight
-│   │       └── navigation-launcher.tsx       # 1-tap Google Maps native navigation deep-link
-│   ├── hooks/                                # Custom React 19 Hooks
-│   │   ├── use-offline-sync.ts               # Dexie.js IndexedDB local mutation synchronizer
-│   │   ├── use-audio-feedback.ts             # Kitchen sound effect triggers (clicks, bells)
-│   │   ├── use-voice-recorder.ts             # MediaRecorder stream capture for Indic ASR
-│   │   └── use-screen-wake-lock.ts           # Keeps chef's screen illuminated in the kitchen
-│   ├── lib/                                  # Core infrastructure clients & utilities
-│   │   ├── db.ts                             # Prisma client singleton with connection pooling
-│   │   ├── supabase.ts                       # Supabase client (Client-side & Server-side RLS)
-│   │   ├── whatsapp.ts                       # Meta WhatsApp Cloud API client wrapper
-│   │   ├── maps.ts                           # Google Maps Directions & corridor extractor
-│   │   ├── ai.ts                             # Vercel AI SDK & IndicConformer orchestrator
-│   │   └── sound.ts                          # Web Audio API sound synthesis and playback
-│   ├── server/                               # Server Actions (Mutative business logic)
-│   │   ├── actions/
-│   │   │   ├── calendar-actions.ts           # Check vacancies, hold dates, finalize bookings
-│   │   │   ├── intake-actions.ts             # Create customers, register multi-date events
-│   │   │   ├── menu-actions.ts               # Attach dishes to event sessions, scale quantities
-│   │   │   ├── ingredient-actions.ts         # Multi-date ingredient calculation & WhatsApp dispatch
-│   │   │   └── travel-actions.ts             # Compute highway corridors & trigger 48h reminders
-│   │   └── schemas/                          # Zod runtime validation schemas
-│   │       ├── intake-schema.ts
-│   │       ├── menu-schema.ts
-│   │       └── dispatch-schema.ts
-│   ├── services/                             # Pure business logic engines (zero I/O dependencies)
-│   │   ├── ingredient-calculator.ts          # Cannibalization and yield factor calculations
-│   │   ├── route-corridor-extractor.ts       # Filters turn-by-turn into macro highway advice
-│   │   └── whatsapp-message-builder.ts       # Multi-language grocery list markdown generator
-│   ├── stores/                               # Client State Management (Zustand)
-│   │   ├── calendar-store.ts                 # Selected dates, active filter, hover states
-│   │   ├── planner-store.ts                  # Active session, selected dishes, live KOT preview
-│   │   └── offline-queue-store.ts            # Pending IndexedDB actions to sync on reconnect
-│   └── types/                                # Shared TypeScript interface declarations
-│       ├── catering.ts                       # Event, Customer, Session, Dish data models
-│       ├── ingredient.ts                     # Aggregation, Yield, Unit conversion contracts
-│       └── whatsapp.ts                       # Meta Cloud API request/response payloads
-├── supabase/                                 # Supabase local environment & Edge Functions
-│   ├── config.toml                           # Local Supabase CLI configuration
-│   ├── migrations/                           # SQL DDL migrations with RLS policies
-│   └── functions/                            # Deno Edge Functions (background jobs)
-│       └── process-reminders/                # pg_cron triggered 48h route reminder worker
-│           └── index.ts
-├── tests/                                    # Automated Verification Suites
-│   ├── unit/                                 # Mathematical engine & scaling unit tests
-│   │   └── ingredient-scaling.test.ts
-│   ├── integration/                          # Server Action & Database RLS tests
-│   │   ├── calendar-booking.test.ts
-│   │   └── whatsapp-dispatch.test.ts
-│   └── bdd/                                  # Gherkin scenario validation specs
-│       └── features/
-│           ├── calendar-collision.feature
-│           └── multi-date-aggregation.feature
-├── .env.example                              # Reference template of all required environment keys
-├── .gitignore                                # Ignores secrets, node_modules, build outputs
-├── CLAUDE.md                                 # High-priority coding conventions & project rules
-├── components.json                           # 21st.dev / shadcn component configuration
-├── next.config.ts                            # Next.js 15 config (PWA, image domains, headers)
-├── package.json                              # Project dependencies, scripts, engine pins
-├── postcss.config.mjs                        # PostCSS configuration for Tailwind v4
-├── README.md                                 # Project overview, quick links, Git cheat sheet
-├── tailwind.config.ts                        # Tailwind v4 color tokens & typography setup
-└── tsconfig.json                             # TypeScript 5.6 strict compiler configuration
+│   ├── middleware.ts                 # Refreshes Supabase session; guards (console) routes
+│   ├── app/
+│   │   ├── layout.tsx                # Root layout, fonts
+│   │   ├── globals.css               # Design tokens, .kbtn, awning, paper textures
+│   │   ├── (marketing)/              # Public, no login
+│   │   │   ├── layout.tsx
+│   │   │   └── page.tsx              # "/" — wedding booking landing & inquiry form
+│   │   ├── (auth)/login/page.tsx     # Phone OTP login
+│   │   ├── (console)/                # Signed-in chef & manager workspace
+│   │   │   ├── layout.tsx            # Awning header + bottom nav (mobile)
+│   │   │   ├── dashboard/page.tsx    # Today, urgent 48h alerts, mini calendar
+│   │   │   ├── calendar/page.tsx     # Feature 1
+│   │   │   ├── intake/page.tsx       # Feature 2 (?start=&end= prefill)
+│   │   │   ├── planner/[eventId]/page.tsx  # Features 3 & 4 (+ loading.tsx)
+│   │   │   └── travel/[eventId]/page.tsx   # Feature 5
+│   │   └── api/
+│   │       ├── webhooks/whatsapp/route.ts
+│   │       ├── voice/transcribe/route.ts
+│   │       └── pdf/kitchen-sheet/[eventId]/route.ts
+│   ├── components/
+│   │   ├── ui/                       # button-3d.tsx, paper-ticket.tsx, awning-header.tsx, modal-sheet.tsx, voice-mic-button.tsx
+│   │   ├── booking/                  # Public landing: banana-leaf hero, estimator, inquiry form
+│   │   ├── calendar/                 # availability-grid.tsx, event-popover.tsx, agenda-list.tsx, collision-alert.tsx
+│   │   ├── intake/                   # guestbook-ledger.tsx, vernacular-selector.tsx, landmark-suggest.tsx
+│   │   ├── planner/                  # culinary-board.tsx, dish-conveyor.tsx, session-tabs.tsx, live-kot.tsx
+│   │   └── travel/                   # highway-corridor-pass.tsx, navigation-launcher.tsx
+│   ├── hooks/                        # use-offline-sync.ts, use-realtime-checklist.ts, use-voice-recorder.ts, use-screen-wake-lock.ts
+│   ├── lib/                          # Infrastructure (may do I/O)
+│   │   ├── env.ts                    # Zod-validated environment variables
+│   │   ├── db.ts                     # Prisma client singleton (server only)
+│   │   ├── auth.ts                   # requireStaff() — reads JWT claims
+│   │   ├── supabase/{client,server}.ts
+│   │   ├── whatsapp.ts · maps.ts · ai4bharat.ts · gemini.ts
+│   │   ├── sound.ts                  # Web Audio synthesized feedback
+│   │   └── utils.ts                  # cn() and small helpers
+│   ├── server/                       # Server-only code
+│   │   ├── actions/                  # calendar-actions.ts, intake-actions.ts, menu-actions.ts, ingredient-actions.ts, travel-actions.ts
+│   │   ├── schemas/                  # Zod input schemas
+│   │   ├── mappers/                  # Prisma rows → domain types
+│   │   └── pdf/                      # PDF document builders
+│   ├── services/                     # Pure logic, no I/O, fully unit-tested
+│   │   ├── ingredient-calculator.ts
+│   │   ├── calendar-availability.ts  # derives vacant / in_talks / finalized per day
+│   │   ├── whatsapp-message-builder.ts
+│   │   └── route-corridor-extractor.ts
+│   ├── stores/                       # Zustand: calendar-store.ts, planner-store.ts, offline-queue-store.ts
+│   ├── types/                        # catering.ts (domain), database.ts (generated), whatsapp.ts
+│   └── mocks/                        # mock-data.ts for demos & tests only
+├── tests/
+│   ├── unit/                         # services/* (calculator, availability, message builder)
+│   ├── integration/                  # Server Actions + RLS against local Supabase
+│   └── e2e/                          # Playwright, incl. Gherkin scenarios from §14
+├── .env.example                      # Every variable from Backend_Architecture.md §11
+├── CLAUDE.md
+├── README.md
+├── components.json                   # 21st.dev / shadcn config
+├── next.config.mjs
+├── package.json
+├── postcss.config.mjs
+├── tailwind.config.ts
+└── tsconfig.json
 ```
+
+### 16.1 Moving the current code into this layout
+
+| Current location | Target location |
+|---|---|
+| `src/app/page.tsx` (tab switcher) + `src/app/book/page.tsx` | `src/app/(marketing)/page.tsx` and one route per console page under `src/app/(console)/` |
+| `src/components/client/*` | `src/components/booking/*` |
+| `src/lib/calculator.ts` | `src/services/ingredient-calculator.ts` + `src/services/whatsapp-message-builder.ts` |
+| `src/lib/mock-data.ts` | `src/mocks/mock-data.ts` (replaced by `supabase/seed.sql` once the database is live) |
+| `src/stores/chef-store.ts` | `calendar-store.ts`, `planner-store.ts` (UI state only; data comes from the server) |
+| Collision check inside the calendar component | `src/services/calendar-availability.ts` + `checkAndHoldCalendarDates` |
 
 ---
 
@@ -906,11 +867,11 @@ The CHEF-OS system architecture adopts a hybrid Serverless-Edge model optimized 
 │   │ • Multi-Tenant Row Level Security │    │   (Verified High-Priority Alerts) │                 │
 │   │ • Realtime WebSocket Engine       │    │ • Google Maps Directions API      │                 │
 │   │ • pg_cron Automated Scheduler     │    │   (Macro Corridor Extractor)      │                 │
-│   │ • pgmq Transactional Job Queue    │    │ • AI4Bharat IndicConformer        │                 │
+│   │ • Reminder claim-and-retry queue  │    │ • AI4Bharat IndicConformer        │                 │
 │   │ • Supabase Storage (PDFs & Media) │    │   (Self-hosted / Bhashini API)    │                 │
 │   └─────────────────┬─────────────────┘    └───────────────────────────────────┘                 │
 │                     │                                                                            │
-│                     │ Hourly Cron Trigger                                                        │
+│                     │ Cron Trigger (every 5 min)                                                 │
 │                     ▼                                                                            │
 │   ┌───────────────────────────────────┐                                                          │
 │   │ BACKGROUND WORKER TIER            │                                                          │
@@ -933,20 +894,20 @@ The CHEF-OS system architecture adopts a hybrid Serverless-Edge model optimized 
 |---|---|---|---|---|
 | **Frontend Framework** | Web Application Core | **Next.js (App Router)** | `15.1.x` | Server Components reduce client bundle size; Server Actions eliminate boilerplate REST controllers; optimal Core Web Vitals. |
 | **UI Library** | Component Architecture | **React** | `19.0.x` | Built-in React Compiler eliminates manual `useMemo`/`useCallback`; `useActionState` and `useOptimistic` simplify kitchen state. |
-| **Language** | Type Safety | **TypeScript** | `5.6.x` | Strict mode enabled (`strict: true`, `noImplicitAny: true`); end-to-end type safety between database, server actions, and UI. |
-| **Styling** | Utility CSS | **Tailwind CSS** | `v4.0.x` | Zero-runtime CSS engine with custom color variables for artisanal parchment, slate ink, and high-contrast status accents. |
+| **Language** | Type Safety | **TypeScript** | `5.7.x` | Strict mode enabled (`strict: true`, `noImplicitAny: true`); end-to-end type safety between database, server actions, and UI. |
+| **Styling** | Utility CSS | **Tailwind CSS** | `3.4.x` (v4 upgrade planned) | Utility classes mapped to the semantic design tokens (surface, line, text, brand, status) in `globals.css` via `tailwind.config.ts`. |
 | **Component Primitives** | UI Building Blocks | **21st.dev Primitives** | Latest | Production-grade tactile components, physical 3D button animations (`.kbtn`), spring-physics drawer sheets, and audio feedback. |
 | **Animation Engine** | Tactile Transitions | **Framer Motion + GSAP** | `11.x` / `3.12.x`| Framer Motion for layout transitions and sheet gestures; GSAP for complex timelines (e.g. food plating drops, receipt tearing). |
 | **3D Engine (Phase 2)**| Buffet Visualizer | **Three.js + React Three Fiber**| `0.170.x` / `8.x`| Lightweight interactive 3D layout of banquet thalis and chafing dishes with WebGL hardware acceleration. |
 | **Primary Database** | Relational Persistence | **Supabase PostgreSQL** | `16.x` | ACID compliance, JSONB support for recipe specifications, and native support for India data residency (`ap-south-1`). |
 | **Security & Isolation**| Multi-Tenancy | **Row Level Security (RLS)**| Native PG | Hardware-enforced isolation ensuring caterers cannot view competitor bookings, client numbers, or proprietary recipes. |
-| **ORM & Schema** | Database Mapping | **Prisma ORM** | `6.1.x` | Declarative schema modeling, automatic migration generation, and type-safe query generation with connection pooling. |
+| **Schema & ORM** | Database Mapping | **SQL migrations + Prisma ORM** | `6.1.x` | Supabase SQL migrations are the source of truth (RLS, exclusion constraint, triggers); Prisma client is introspected with `prisma db pull` for type-safe server queries. |
 | **Authentication** | User Verification | **Supabase Auth (Phone OTP)**| Native | Instant passwordless authentication via SMS WhatsApp OTP tailored for Indian chefs who do not operate via work email. |
 | **ASR (Voice-to-Text)**| Speech Recognition | **AI4Bharat IndicConformer** | Open-source | Superior accuracy for accented Indian English, Hindi, Telugu, Tamil, and Gujarati over generic Whisper baselines. |
 | **Entity Extraction** | Menu & Intake Parsing | **Vercel AI SDK + Gemini 2.0 Flash**| `4.x` | Sub-second extraction of dish names, dates, and headcounts from raw vernacular voice transcripts. |
 | **Messaging Gateway** | Customer Delivery | **Meta WhatsApp Cloud API** | `v20.0` | Official Graph API integration for zero-cost delivery of ingredient lists directly to customer smartphones. |
 | **Geospatial & Routes**| Travel Guidance | **Google Maps Directions API**| v3 | Macro highway extraction filtering turn-by-turn clutter down to key national corridors and bypass towns. |
-| **Job Scheduling** | 48-Hour Reminders | **pg_cron + pgmq** | Native PG | Database-native clock and transactional message queue eliminating the cost and operational overhead of Redis/BullMQ. |
+| **Job Scheduling** | 48-Hour Reminders | **pg_cron + pg_net** | Native PG | 5-minute sweep calls an Edge Function that claims due reminders (`FOR UPDATE SKIP LOCKED`) with retries — no Redis/BullMQ. |
 | **Background Execution**| Async Workers | **Supabase Edge Functions**| Deno 2.x | Serverless functions executing cron jobs without Vercel's 10-second timeout constraints. |
 | **Offline Storage** | Kitchen Cache | **Dexie.js (IndexedDB)** | `4.x` | Complete client-side database mirroring for seamless menu planning and grocery auditing without active internet. |
 | **Service Worker** | PWA Caching | **Serwist** | `9.x` | Modern TypeScript-first Workbox replacement for stale-while-revalidate caching of assets and offline routes. |
@@ -1014,6 +975,8 @@ jobs:
       - name: Execute BDD Acceptance Scenarios
         run: npm run test:bdd
 ```
+
+> `package.json` must define the scripts this workflow calls: `type-check` (`tsc --noEmit`), `test:unit` (Vitest on `tests/unit`) and `test:bdd` (Playwright on `tests/e2e`). They do not exist yet.
 
 ### 20.2 Deployment Pipeline & Release Stages
 1. **Preview Deployments (Ephemeral):** Every PR triggers a unique Vercel preview deployment URL with isolated Supabase preview branch schemas, enabling UX validation of the artisanal theme and mobile responsive behavior before merging.

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CateringEvent, CalculatedIngredientItem } from '@/types/catering';
-import { calculateEventIngredients, formatWhatsAppGroceryMessage } from '@/lib/calculator';
+import { calculateEventIngredients, formatWhatsAppGroceryMessage, summarizeQuantities } from '@/lib/calculator';
 import { Button3D } from '@/components/ui/button-3d';
 import { soundEngine } from '@/lib/sound';
 import confetti from 'canvas-confetti';
@@ -20,10 +20,8 @@ export function LiveKot({ event }: LiveKotProps) {
   // Compute live multi-date ingredients
   const calculatedItems = calculateEventIngredients(event);
 
-  const totalCalculatedKg = calculatedItems.reduce(
-    (acc, item) => acc + (item.unit === 'kg' ? item.rawExactQuantity : 0),
-    0
-  );
+  // Weight and liquids are totalled separately — kilograms and litres are never added together
+  const { weightKg, volumeL } = summarizeQuantities(calculatedItems);
 
   const totalEstimatedCost = calculatedItems.reduce(
     (acc, item) => acc + item.estimatedCost,
@@ -58,9 +56,9 @@ export function LiveKot({ event }: LiveKotProps) {
   const whatsappText = formatWhatsAppGroceryMessage(event, calculatedItems);
 
   return (
-    <div className="paper-ticket p-6 sm:p-8 rounded-2xl border-2 border-[#dfd1b5] shadow-2xl relative">
+    <div className="paper-ticket p-6 sm:p-8 rounded-2xl border-2 border-[var(--line-default)] shadow-2xl relative">
       {/* Receipt Header */}
-      <div className="border-b-2 border-dashed border-[#dfd1b5] pb-4 mb-4 text-center">
+      <div className="border-b-2 border-dashed border-[var(--line-default)] pb-4 mb-4 text-center">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-1.5">
           <Sparkles className="w-3 h-3 text-[var(--color-talks)]" />
           <span>Multi-Date AI Procurement Engine</span>
@@ -77,13 +75,16 @@ export function LiveKot({ event }: LiveKotProps) {
       </div>
 
       {/* Summary Stat Badges */}
-      <div className="grid grid-cols-2 gap-3 mb-4 bg-[#f8f3e7] p-3 rounded-xl border border-[#dfd1b5] text-center">
+      <div className="grid grid-cols-2 gap-3 mb-4 bg-[var(--bg-sunken)] p-3 rounded-xl border border-[var(--line-default)] text-center">
         <div>
           <span className="block text-[10px] uppercase font-bold text-[var(--ink-muted)]">
-            Total Raw Weight
+            Dry Weight · Liquids
           </span>
           <span className="font-mono text-lg font-black text-[var(--ink)]">
-            {totalCalculatedKg.toFixed(1)} kg
+            {weightKg.toFixed(1)} kg
+          </span>
+          <span className="block font-mono text-xs font-bold text-[var(--ink-muted)]">
+            + {volumeL.toFixed(1)} L
           </span>
         </div>
         <div>
@@ -106,14 +107,16 @@ export function LiveKot({ event }: LiveKotProps) {
           calculatedItems.map((item) => (
             <div
               key={item.ingredientId}
-              className="bg-white/80 p-3 rounded-xl border border-[#e8dec8] flex items-center justify-between gap-3 text-xs shadow-xs"
+              className="bg-white/80 p-3 rounded-xl border border-[var(--line-subtle)] flex items-center justify-between gap-3 text-xs shadow-xs"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h4 className="font-bold text-[var(--ink)] truncate">{item.name}</h4>
-                  <span className="font-serif italic text-[11px] text-[var(--color-copper)]">
-                    ({item.vernacularName})
-                  </span>
+                  {item.vernacularName !== item.name && (
+                    <span className="font-serif italic text-[11px] text-[var(--color-copper)]">
+                      ({item.vernacularName})
+                    </span>
+                  )}
                 </div>
                 <p className="text-[10px] text-[var(--color-vacant)] font-semibold mt-0.5">
                   📦 Wholesale Pack: {item.commercialPackDescription}
@@ -134,7 +137,7 @@ export function LiveKot({ event }: LiveKotProps) {
       </div>
 
       {/* Primary Action Button: Dispatch WhatsApp to Customer */}
-      <div className="space-y-3 pt-3 border-t-2 border-dashed border-[#dfd1b5]">
+      <div className="space-y-3 pt-3 border-t-2 border-dashed border-[var(--line-default)]">
         <Button3D
           variant="vacant"
           onClick={handleOpenWhatsAppPreview}
@@ -153,7 +156,7 @@ export function LiveKot({ event }: LiveKotProps) {
       {/* WhatsApp Message Preview Modal */}
       {showWhatsAppPreview && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#f0ece1] rounded-3xl max-w-lg w-full border-4 border-[#25d366] shadow-2xl overflow-hidden animate-scale-up">
+          <div className="bg-[var(--bg-sunken)] rounded-3xl max-w-lg w-full border-4 border-[#25d366] shadow-2xl overflow-hidden animate-scale-up">
             {/* Modal Top Bar */}
             <div className="bg-[#075e54] text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -183,13 +186,13 @@ export function LiveKot({ event }: LiveKotProps) {
 
             {/* Message Body Simulation */}
             <div className="p-4 sm:p-6 bg-[#efeae2] max-h-[380px] overflow-y-auto">
-              <div className="bg-white p-4 rounded-2xl shadow-sm text-xs text-[var(--ink)] font-sans space-y-2 whitespace-pre-wrap leading-relaxed border border-[#d6c7a8]">
+              <div className="bg-white p-4 rounded-2xl shadow-sm text-xs text-[var(--ink)] font-sans space-y-2 whitespace-pre-wrap leading-relaxed border border-[var(--line-strong)]">
                 {whatsappText}
               </div>
             </div>
 
             {/* Modal Bottom Actions */}
-            <div className="bg-white p-4 border-t border-[#dfd1b5] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="bg-white p-4 border-t border-[var(--line-default)] flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-left text-[11px] text-[var(--ink-muted)]">
                 {dispatchedSuccess ? (
                   <span className="text-[var(--color-vacant)] font-bold flex items-center gap-1">

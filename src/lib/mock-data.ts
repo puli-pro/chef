@@ -4,7 +4,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-paneer',
     name: 'Fresh Malai Paneer',
-    vernacularNames: { hi: 'ताज़ा मलाई पनीर', gu: 'તાજું મલાઈ પનીર', te: 'పనీర్', mr: 'पनीर' },
+    vernacularNames: { hi: 'ताज़ा मलाई पनीर', gu: 'તાજું મલાઈ પનીર', te: 'పనీర్', mr: 'पनीर', ta: 'பனீர்' },
     category: 'dairy_cold_storage',
     standardUnit: 'kg',
     commercialPackSize: 5,
@@ -16,7 +16,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-onion',
     name: 'Red Nashik Onions',
-    vernacularNames: { hi: 'लाल नासिक प्याज़', gu: 'લાલ ડુંગળી', te: 'ఉల్లిపాయలు', mr: 'कांदा' },
+    vernacularNames: { hi: 'लाल नासिक प्याज़', gu: 'લાલ ડુંગળી', te: 'ఉల్లిపాయలు', mr: 'कांदा', ta: 'வெங்காயம்' },
     category: 'produce_vegetables',
     standardUnit: 'kg',
     commercialPackSize: 50,
@@ -28,7 +28,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-tomato',
     name: 'Hybrid Ripe Tomatoes',
-    vernacularNames: { hi: 'पके लाल टमाटर', gu: 'લાલ ટામેટા', te: 'టమాటాలు', mr: 'टोमॅटो' },
+    vernacularNames: { hi: 'पके लाल टमाटर', gu: 'લાલ ટામેટા', te: 'టమాటాలు', mr: 'टोमॅटो', ta: 'தக்காளி' },
     category: 'produce_vegetables',
     standardUnit: 'kg',
     commercialPackSize: 25,
@@ -40,9 +40,9 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-ghee',
     name: 'Desi Cow Ghee',
-    vernacularNames: { hi: 'शुद्ध देसी घी', gu: 'શુદ્ધ દેશી ઘી', te: 'నెయ్యి', mr: 'तूप' },
+    vernacularNames: { hi: 'शुद्ध देसी घी', gu: 'શુદ્ધ દેશી ઘી', te: 'నెయ్యి', mr: 'तूप', ta: 'நெய்' },
     category: 'oils_fats',
-    standardUnit: 'kg',
+    standardUnit: 'liter',
     commercialPackSize: 15,
     commercialPackType: 'tin_15l',
     yieldFactor: 1.0,
@@ -52,7 +52,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-rice',
     name: 'Royal Basmati Rice (Daawat)',
-    vernacularNames: { hi: 'शाही बासमती चावल', gu: 'બાસમતી ચોખા', te: 'బాస్మతి బియ్యం', mr: 'बासमती तांदूळ' },
+    vernacularNames: { hi: 'शाही बासमती चावल', gu: 'બાસમતી ચોખા', te: 'బాస్మతి బియ్యం', mr: 'बासमती तांदूळ', ta: 'பாசுமதி அரிசி' },
     category: 'dry_groceries_grains',
     standardUnit: 'kg',
     commercialPackSize: 25,
@@ -64,7 +64,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-urad-dal',
     name: 'Whole Black Urad Dal',
-    vernacularNames: { hi: 'साबुत उड़द दाल', gu: 'અડદ દાળ', te: 'మినపప్పు', mr: 'उडीद डाळ' },
+    vernacularNames: { hi: 'साबुत उड़द दाल', gu: 'અડદ દાળ', te: 'మినపప్పు', mr: 'उडीद डाळ', ta: 'உளுத்தம் பருப்பு' },
     category: 'dry_groceries_grains',
     standardUnit: 'kg',
     commercialPackSize: 25,
@@ -76,7 +76,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-cream',
     name: 'Amul Fresh Cream (25% Fat)',
-    vernacularNames: { hi: 'अमुल फ्रेश क्रीम', gu: 'અમૂલ મલાઈ', te: 'క్రీమ్', mr: 'क्रीम' },
+    vernacularNames: { hi: 'अमुल फ्रेश क्रीम', gu: 'અમૂલ મલાઈ', te: 'క్రీమ్', mr: 'क्रीम', ta: 'கிரீம்' },
     category: 'dairy_cold_storage',
     standardUnit: 'liter',
     commercialPackSize: 1,
@@ -88,7 +88,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-cashew',
     name: 'Broken Cashew Nuts (Kaju Tukda)',
-    vernacularNames: { hi: 'काजू टुकड़ा', gu: 'કાજુ', te: 'జీడిపప్పు', mr: 'काजू' },
+    vernacularNames: { hi: 'काजू टुकड़ा', gu: 'કાજુ', te: 'జీడిపప్పు', mr: 'काजू', ta: 'முந்திரி' },
     category: 'dry_groceries_grains',
     standardUnit: 'kg',
     commercialPackSize: 10,
@@ -100,7 +100,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-ginger-garlic',
     name: 'Ginger-Garlic Fresh Paste',
-    vernacularNames: { hi: 'अदरक-लहसुन पेस्ट', gu: 'આદુ-લસણ પેસ્ટ', te: 'అల్లం వెల్లుల్లి పేస్ట్', mr: 'आले लसूण पेस्ट' },
+    vernacularNames: { hi: 'अदरक-लहसुन पेस्ट', gu: 'આદુ-લસણ પેસ્ટ', te: 'అల్లం వెల్లుల్లి పేస్ట్', mr: 'आले लसूण पेस्ट', ta: 'இஞ்சி பூண்டு விழுது' },
     category: 'produce_vegetables',
     standardUnit: 'kg',
     commercialPackSize: 5,
@@ -112,7 +112,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-maida',
     name: 'Premium Wheat Maida',
-    vernacularNames: { hi: 'मैदा आटा', gu: 'મેંદો', te: 'మైదా', mr: 'मैदा' },
+    vernacularNames: { hi: 'मैदा आटा', gu: 'મેંદો', te: 'మైదా', mr: 'मैदा', ta: 'மைதா' },
     category: 'dry_groceries_grains',
     standardUnit: 'kg',
     commercialPackSize: 50,
@@ -124,7 +124,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-khoya',
     name: 'Fresh Hariyali Khoya / Mawa',
-    vernacularNames: { hi: 'मावा / खोया', gu: 'માવો', te: 'కోవా', mr: 'खवा' },
+    vernacularNames: { hi: 'मावा / खोया', gu: 'માવો', te: 'కోవా', mr: 'खवा', ta: 'கோவா' },
     category: 'dairy_cold_storage',
     standardUnit: 'kg',
     commercialPackSize: 5,
@@ -136,7 +136,7 @@ export const MASTER_INGREDIENTS: Ingredient[] = [
   {
     id: 'ing-sugar',
     name: 'Refined Sulphur-Free Sugar',
-    vernacularNames: { hi: 'सफेद चीनी', gu: 'ખાંડ', te: 'చక్కెర', mr: 'साखर' },
+    vernacularNames: { hi: 'सफेद चीनी', gu: 'ખાંડ', te: 'చక్కెర', mr: 'साखर', ta: 'சர்க்கரை' },
     category: 'dry_groceries_grains',
     standardUnit: 'kg',
     commercialPackSize: 50,

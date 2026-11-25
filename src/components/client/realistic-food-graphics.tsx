@@ -608,8 +608,9 @@ export function PlatedFoodGraphic({ id }: { id: string }) {
             {Array.from({ length: 48 }).map((_, i) => {
               const angle = (i * 137.5) * (Math.PI / 180);
               const r = Math.sqrt(i / 48) * 52;
-              const x = 100 + r * Math.cos(angle);
-              const y = 92 + r * Math.sin(angle) * 0.72;
+              // Round to fixed decimals so server and browser render identical SVG (avoids hydration mismatch)
+              const x = (100 + r * Math.cos(angle)).toFixed(2);
+              const y = (92 + r * Math.sin(angle) * 0.72).toFixed(2);
               const rot = ((i * 47) % 90) - 45;
               const col = i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#fef08a' : '#fbbf24';
               return (

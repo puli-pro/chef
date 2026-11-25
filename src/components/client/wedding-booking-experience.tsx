@@ -41,21 +41,20 @@ export function WeddingBookingExperience() {
   const [clientPhone, setClientPhone] = useState('');
   const [dietaryPref, setDietaryPref] = useState<'pure_veg' | 'jain_available'>('pure_veg');
   const [inquirySent, setInquirySent] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
 
-  // Check date availability against store events
+  // Check date availability against store events (finalized first, then holds; archived events don't block)
   const dateStatus = (() => {
-    const sel = new Date(targetDate);
-    for (const evt of events) {
-      const s = new Date(evt.startDate);
-      const e = new Date(evt.endDate);
-      if (sel >= s && sel <= e) {
-        return {
-          status: evt.bookingPhase,
-          eventName: evt.eventName,
-        };
-      }
-    }
-    return { status: 'vacant', eventName: null };
+    const covering = events.filter(
+      (evt) =>
+        (evt.bookingPhase === 'finalized' || evt.bookingPhase === 'in_talks') &&
+        targetDate >= evt.startDate &&
+        targetDate <= evt.endDate,
+    );
+    const evt = covering.find((e) => e.bookingPhase === 'finalized') ?? covering[0];
+    return evt
+      ? { status: evt.bookingPhase, eventName: evt.eventName }
+      : { status: 'vacant', eventName: null };
   })();
 
   // Dynamic estimate calculations
@@ -80,40 +79,55 @@ export function WeddingBookingExperience() {
   const approxGheeKg = Math.round(headcount * 0.035);
   const approxBasmatiKg = Math.round(headcount * 0.14);
 
+  const scrollToEstimator = () => {
+    document.getElementById('wedding-estimator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setInquiryError(null);
+
+    const phoneDigits = clientPhone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setInquiryError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    // Register into CHEF-OS store so the Chef sees it in the calendar — but keep the visitor on this page
+    const result = createEventFromIntake(
+      {
+        eventName: `${clientName.trim()}'s ${selectedEventStyle.charAt(0).toUpperCase()}${selectedEventStyle.slice(1)} Banquet`,
+        customerId: `cust-web-${Date.now()}`,
+        customer: {
+          id: `cust-web-${Date.now()}`,
+          fullName: clientName.trim(),
+          phoneNumber: `+91${phoneDigits}`,
+          preferredLanguages: ['hi', 'en'],
+        },
+        startDate: targetDate,
+        endDate: targetDate,
+        bookingPhase: 'in_talks',
+        totalGuestCount: headcount,
+        venueAddress: venueCity.trim() || 'Venue to be confirmed',
+        venueLandmark: 'Booked via Public Client Portal',
+        serviceMode:
+          serviceStyle === 'thali' ? 'plated_thali' : serviceStyle === 'live_counters' ? 'live_food_counters' : 'buffet_self_service',
+        safetyBufferPercentage: 0.05,
+      },
+      { openPlanner: false },
+    );
+
+    if (!result.ok) {
+      soundEngine.playThud();
+      setInquiryError(`Sorry, ${targetDate} is already booked. Please pick another date.`);
+      return;
+    }
+
     soundEngine.playBrassChime();
     setInquirySent(true);
-
     try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
+      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     } catch {}
-
-    // Register into CHEF-OS store so the Chef sees it in the calendar & intake ledger!
-    createEventFromIntake({
-      eventName: `${clientName ? clientName + "'s" : 'Royal'} ${selectedEventStyle.toUpperCase()} Banquet`,
-      customerId: `cust-web-${Date.now()}`,
-      customer: {
-        id: `cust-web-${Date.now()}`,
-        fullName: clientName || 'Wedding Host Client',
-        phoneNumber: clientPhone || '+91 98200 00000',
-        preferredLanguages: ['hi', 'en'],
-      },
-      startDate: targetDate,
-      endDate: targetDate,
-      bookingPhase: 'in_talks',
-      totalGuestCount: headcount,
-      venueAddress: `${venueCity} Banquet / Resort`,
-      venueLandmark: 'Booked via Public Client Portal',
-      macroRouteCorridor: 'Expressway Route Corridor',
-      bypassTown: 'Bypass Highway',
-      serviceMode: serviceStyle === 'thali' ? 'plated_thali' : 'buffet_self_service',
-      safetyBufferPercentage: 0.05,
-    });
   };
 
   const signatureDishes = [
@@ -162,19 +176,19 @@ export function WeddingBookingExperience() {
 
       {/* Trust Badges Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-5xl mx-auto">
-        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+        <div className="bg-[var(--paper)] border-2 border-[var(--line-default)] rounded-2xl p-3.5 text-center shadow-xs">
           <span className="block font-mono text-2xl font-black text-[var(--color-copper)]">1,200+</span>
           <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Weddings Catered</span>
         </div>
-        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+        <div className="bg-[var(--paper)] border-2 border-[var(--line-default)] rounded-2xl p-3.5 text-center shadow-xs">
           <span className="block font-mono text-2xl font-black text-[var(--color-vacant)]">100%</span>
           <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Gir Cow Desi Ghee</span>
         </div>
-        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+        <div className="bg-[var(--paper)] border-2 border-[var(--line-default)] rounded-2xl p-3.5 text-center shadow-xs">
           <span className="block font-mono text-2xl font-black text-[var(--color-copper)]">₹0</span>
           <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Grocery Markups</span>
         </div>
-        <div className="bg-[var(--paper)] border-2 border-[#dfd1b5] rounded-2xl p-3.5 text-center shadow-xs">
+        <div className="bg-[var(--paper)] border-2 border-[var(--line-default)] rounded-2xl p-3.5 text-center shadow-xs">
           <span className="block font-mono text-2xl font-black text-amber-600">48h</span>
           <span className="text-[11px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Highway Route Pass</span>
         </div>
@@ -196,7 +210,7 @@ export function WeddingBookingExperience() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Pillar 1 */}
-          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
+          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-300 text-[var(--color-vacant)] flex items-center justify-center shadow-xs">
                 <Scale className="w-6 h-6" />
@@ -214,7 +228,7 @@ export function WeddingBookingExperience() {
           </div>
 
           {/* Pillar 2 */}
-          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
+          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shadow-xs">
                 <MessageSquare className="w-6 h-6" />
@@ -232,7 +246,7 @@ export function WeddingBookingExperience() {
           </div>
 
           {/* Pillar 3 */}
-          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
+          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-blue-100 border border-blue-300 text-blue-800 flex items-center justify-center shadow-xs">
                 <Truck className="w-6 h-6" />
@@ -250,7 +264,7 @@ export function WeddingBookingExperience() {
           </div>
 
           {/* Pillar 4 */}
-          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
+          <div className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-md flex flex-col justify-between space-y-4 hover:border-[var(--color-copper)] transition-all">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-red-100 border border-red-300 text-red-800 flex items-center justify-center shadow-xs">
                 <ShieldCheck className="w-6 h-6" />
@@ -270,8 +284,8 @@ export function WeddingBookingExperience() {
       </section>
 
       {/* 3. INTERACTIVE AUSPICIOUS DATE & MUHURAT CHECKER */}
-      <section id="muhurat-checker" className="bg-[var(--paper)] p-8 sm:p-12 rounded-3xl border-2 border-[#d6c7a8] shadow-xl space-y-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[#dfd1b5] pb-6">
+      <section id="muhurat-checker" className="bg-[var(--paper)] p-8 sm:p-12 rounded-3xl border-2 border-[var(--line-strong)] shadow-xl space-y-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--line-default)] pb-6">
           <div>
             <span className="text-xs uppercase font-extrabold tracking-widest text-[var(--color-copper)]">
               Live Kitchen Calendar Sync
@@ -295,7 +309,7 @@ export function WeddingBookingExperience() {
                 soundEngine.playClick();
                 setTargetDate(e.target.value);
               }}
-              className="bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] font-mono font-bold text-sm text-[var(--ink)] px-4 py-2 rounded-xl outline-none"
+              className="bg-[var(--bg-raised)] border-2 border-[var(--line-default)] focus:border-[var(--color-copper)] font-mono font-bold text-sm text-[var(--ink)] px-4 py-2 rounded-xl outline-none"
             />
           </div>
         </div>
@@ -304,10 +318,10 @@ export function WeddingBookingExperience() {
         <div
           className={`p-6 rounded-2xl border-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             dateStatus.status === 'vacant'
-              ? 'bg-[#f0faf3] border-[var(--color-vacant)] text-[#0f3d26]'
+              ? 'bg-[var(--status-vacant-soft)] border-[var(--color-vacant)] text-[var(--status-vacant-ink)]'
               : dateStatus.status === 'in_talks'
-              ? 'bg-[#fffaf0] border-[var(--color-talks)] text-[#996205]'
-              : 'bg-[#fff5f4] border-[var(--color-booked)] text-[#8f2116]'
+              ? 'bg-[var(--bg-surface)] border-[var(--color-talks)] text-[var(--status-talks-ink)]'
+              : 'bg-[var(--status-booked-soft)] border-[var(--color-booked)] text-[var(--status-booked-ink)]'
           }`}
         >
           <div className="flex items-start gap-3">
@@ -338,14 +352,13 @@ export function WeddingBookingExperience() {
             </div>
           </div>
 
-          <a href="#wedding-estimator">
-            <Button3D
-              variant={dateStatus.status === 'vacant' ? 'vacant' : 'copper'}
-              className="whitespace-nowrap px-6 py-3 text-xs"
-            >
-              {dateStatus.status === 'vacant' ? 'Reserve This Date Now' : 'Inquire for Alternate Dates'}
-            </Button3D>
-          </a>
+          <Button3D
+            variant={dateStatus.status === 'vacant' ? 'vacant' : 'copper'}
+            onClick={scrollToEstimator}
+            className="whitespace-nowrap px-6 py-3 text-xs"
+          >
+            {dateStatus.status === 'vacant' ? 'Reserve This Date Now' : 'Inquire for Alternate Dates'}
+          </Button3D>
         </div>
       </section>
 
@@ -365,7 +378,7 @@ export function WeddingBookingExperience() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Controls Column (7 Cols) */}
-          <div className="lg:col-span-7 bg-[var(--paper)] p-6 sm:p-8 rounded-3xl border-2 border-[#dfd1b5] shadow-lg space-y-6">
+          <div className="lg:col-span-7 bg-[var(--paper)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--line-default)] shadow-lg space-y-6">
             {/* Occasion Selector */}
             <div>
               <label className="block text-xs font-black uppercase tracking-wider text-[var(--ink-muted)] mb-3">
@@ -388,7 +401,7 @@ export function WeddingBookingExperience() {
                     className={`p-3 rounded-2xl border-2 text-center transition-all select-none ${
                       selectedEventStyle === item.id
                         ? 'bg-[var(--ink)] text-white border-[var(--ink)] shadow-md -translate-y-0.5'
-                        : 'bg-[#fcfaf5] text-[var(--ink)] border-[#dfd1b5] hover:bg-[#ede3cf]'
+                        : 'bg-[var(--bg-raised)] text-[var(--ink)] border-[var(--line-default)] hover:bg-[var(--bg-sunken)]'
                     }`}
                   >
                     <span className="text-xl block mb-1">{item.icon}</span>
@@ -418,8 +431,8 @@ export function WeddingBookingExperience() {
                     }}
                     className={`p-3.5 rounded-2xl border-2 text-left transition-all ${
                       serviceStyle === mode.id
-                        ? 'bg-[#fbf7ee] border-[var(--color-copper)] ring-2 ring-[var(--color-copper)]'
-                        : 'bg-white/70 border-[#dfd1b5] hover:bg-white'
+                        ? 'bg-[var(--bg-surface)] border-[var(--color-copper)] ring-2 ring-[var(--color-copper)]'
+                        : 'bg-white/70 border-[var(--line-default)] hover:bg-white'
                     }`}
                   >
                     <span className="font-bold text-xs text-[var(--ink)] block">{mode.title}</span>
@@ -447,7 +460,7 @@ export function WeddingBookingExperience() {
                     soundEngine.playClick();
                     setHeadcount(Math.max(100, headcount - 50));
                   }}
-                  className="w-12 h-12 rounded-xl bg-[#ede3cf] hover:bg-[#dfd1b5] font-black text-xl text-[var(--ink)] border border-[#dfd1b5]"
+                  className="w-12 h-12 rounded-xl bg-[var(--bg-sunken)] hover:bg-[var(--line-default)] font-black text-xl text-[var(--ink)] border border-[var(--line-default)]"
                 >
                   -
                 </button>
@@ -458,7 +471,7 @@ export function WeddingBookingExperience() {
                   step="50"
                   value={headcount}
                   onChange={(e) => setHeadcount(Number(e.target.value))}
-                  className="w-full accent-[var(--color-copper)] h-3 bg-[#e8dec8] rounded-lg cursor-pointer"
+                  className="w-full accent-[var(--color-copper)] h-3 bg-[var(--line-subtle)] rounded-lg cursor-pointer"
                 />
                 <button
                   type="button"
@@ -466,7 +479,7 @@ export function WeddingBookingExperience() {
                     soundEngine.playClick();
                     setHeadcount(headcount + 50);
                   }}
-                  className="w-12 h-12 rounded-xl bg-[#ede3cf] hover:bg-[#dfd1b5] font-black text-xl text-[var(--ink)] border border-[#dfd1b5]"
+                  className="w-12 h-12 rounded-xl bg-[var(--bg-sunken)] hover:bg-[var(--line-default)] font-black text-xl text-[var(--ink)] border border-[var(--line-default)]"
                 >
                   +
                 </button>
@@ -490,7 +503,7 @@ export function WeddingBookingExperience() {
                   className={`flex-1 p-3 rounded-xl border-2 text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                     dietaryPref === 'pure_veg'
                       ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black'
-                      : 'bg-white border-[#dfd1b5] text-[var(--ink)]'
+                      : 'bg-white border-[var(--line-default)] text-[var(--ink)]'
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
@@ -502,7 +515,7 @@ export function WeddingBookingExperience() {
                   className={`flex-1 p-3 rounded-xl border-2 text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                     dietaryPref === 'jain_available'
                       ? 'bg-amber-50 border-amber-600 text-amber-950 font-black'
-                      : 'bg-white border-[#dfd1b5] text-[var(--ink)]'
+                      : 'bg-white border-[var(--line-default)] text-[var(--ink)]'
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
@@ -513,8 +526,8 @@ export function WeddingBookingExperience() {
           </div>
 
           {/* Real-Time Estimation Ticket & 1-Click WhatsApp Booking (5 Cols) */}
-          <div className="lg:col-span-5 paper-ticket p-6 sm:p-8 rounded-3xl border-2 border-[#dfd1b5] shadow-2xl space-y-6">
-            <div className="border-b-2 border-dashed border-[#dfd1b5] pb-4 text-center">
+          <div className="lg:col-span-5 paper-ticket p-6 sm:p-8 rounded-3xl border-2 border-[var(--line-default)] shadow-2xl space-y-6">
+            <div className="border-b-2 border-dashed border-[var(--line-default)] pb-4 text-center">
               <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
                 Live Cost & Grocery Projection
               </span>
@@ -528,11 +541,11 @@ export function WeddingBookingExperience() {
 
             {/* Price Breakdown */}
             <div className="space-y-3 font-mono text-xs">
-              <div className="flex justify-between items-center py-1.5 border-b border-[#dfd1b5]/60">
+              <div className="flex justify-between items-center py-1.5 border-b border-[color-mix(in_srgb,var(--line-default)_60%,transparent)]">
                 <span className="text-[var(--ink-muted)]">Estimated Cost / Plate:</span>
                 <span className="font-bold text-sm text-[var(--ink)]">₹{estimatedPlateRate}</span>
               </div>
-              <div className="flex justify-between items-center py-1.5 border-b border-[#dfd1b5]/60">
+              <div className="flex justify-between items-center py-1.5 border-b border-[color-mix(in_srgb,var(--line-default)_60%,transparent)]">
                 <span className="text-[var(--ink-muted)]">Total Estimated Feast Budget:</span>
                 <span className="font-bold text-base text-[var(--color-copper)]">
                   ₹{totalCateringBudget.toLocaleString('en-IN')}
@@ -541,7 +554,7 @@ export function WeddingBookingExperience() {
             </div>
 
             {/* Live Ingredient Transparency Preview */}
-            <div className="bg-[#f7efe0] p-4 rounded-2xl border border-[#dfd1b5] space-y-2">
+            <div className="bg-[var(--bg-sunken)] p-4 rounded-2xl border border-[var(--line-default)] space-y-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-[var(--color-vacant)] block">
                 🌿 Grocery Transparency Estimate (You Buy Direct)
               </span>
@@ -573,7 +586,7 @@ export function WeddingBookingExperience() {
                   placeholder="Your Name / Family Name"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[var(--ink)] outline-none"
+                  className="w-full bg-[var(--bg-raised)] border-2 border-[var(--line-default)] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[var(--ink)] outline-none"
                 />
               </div>
 
@@ -584,7 +597,7 @@ export function WeddingBookingExperience() {
                   placeholder="WhatsApp Mobile Number (+91)"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-[var(--ink)] outline-none"
+                  className="w-full bg-[var(--bg-raised)] border-2 border-[var(--line-default)] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-[var(--ink)] outline-none"
                 />
               </div>
 
@@ -594,7 +607,7 @@ export function WeddingBookingExperience() {
                   placeholder="Venue City / Destination (e.g. Jaipur, Udaipur, Delhi)"
                   value={venueCity}
                   onChange={(e) => setVenueCity(e.target.value)}
-                  className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[var(--ink)] outline-none"
+                  className="w-full bg-[var(--bg-raised)] border-2 border-[var(--line-default)] focus:border-[var(--color-copper)] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[var(--ink)] outline-none"
                 />
               </div>
 
@@ -606,6 +619,12 @@ export function WeddingBookingExperience() {
                 <MessageSquare className="w-4 h-4 mr-1" />
                 <span>Lock Inquiry & Send to Chef Anand 💬</span>
               </Button3D>
+
+              {inquiryError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-300 rounded-xl text-center text-xs text-red-900 font-bold">
+                  {inquiryError}
+                </div>
+              )}
 
               {inquirySent && (
                 <div className="p-3 bg-emerald-100 border border-emerald-400 rounded-xl text-center text-xs text-emerald-900 font-bold animate-scale-up">
@@ -635,7 +654,7 @@ export function WeddingBookingExperience() {
           {signatureDishes.map((dish, i) => (
             <div
               key={i}
-              className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-sm hover:shadow-xl hover:border-[var(--color-copper)] transition-all flex flex-col justify-between space-y-4"
+              className="bg-[var(--paper)] p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-sm hover:shadow-xl hover:border-[var(--color-copper)] transition-all flex flex-col justify-between space-y-4"
             >
               <div>
                 <div className="flex items-center justify-between text-xs mb-2">
@@ -654,7 +673,7 @@ export function WeddingBookingExperience() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#dfd1b5] flex items-center justify-between text-[11px] text-[var(--color-vacant)] font-semibold">
+              <div className="pt-3 border-t border-[var(--line-default)] flex items-center justify-between text-[11px] text-[var(--color-vacant)] font-semibold">
                 <span className="flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 fill-current" /> 100% Guest Acclaim
                 </span>
@@ -666,7 +685,7 @@ export function WeddingBookingExperience() {
       </section>
 
       {/* 6. AUTHENTIC WEDDING TESTIMONIALS */}
-      <section className="bg-[var(--paper)] p-8 sm:p-12 rounded-3xl border-2 border-[#dfd1b5] shadow-xl space-y-8">
+      <section className="bg-[var(--paper)] p-8 sm:p-12 rounded-3xl border-2 border-[var(--line-default)] shadow-xl space-y-8">
         <div className="text-center max-w-xl mx-auto space-y-1">
           <span className="text-xs uppercase font-extrabold tracking-widest text-[var(--color-copper)]">
             Verified Wedding Host Reviews
@@ -677,40 +696,40 @@ export function WeddingBookingExperience() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-[#fcfaf5] p-6 rounded-2xl border border-[#dfd1b5] space-y-3">
+          <div className="bg-[var(--bg-raised)] p-6 rounded-2xl border border-[var(--line-default)] space-y-3">
             <div className="flex text-amber-500">
               {'★★★★★'}
             </div>
             <p className="text-xs text-[var(--ink)] italic leading-relaxed">
               &quot;Chef Anand catered my daughter&apos;s 3-day wedding in Jaipur for 850 guests. The food was divine, but what truly blew our minds was the WhatsApp grocery transparency. We saved ₹1.4 Lakhs compared to other caterers who add hidden margins!&quot;
             </p>
-            <div className="pt-2 border-t border-[#dfd1b5]/60 text-xs">
+            <div className="pt-2 border-t border-[color-mix(in_srgb,var(--line-default)_60%,transparent)] text-xs">
               <strong className="block text-[var(--ink)]">Shri B. K. Singhania</strong>
               <span className="text-[10px] text-[var(--ink-muted)]">Heritage Palace Wedding, Jaipur</span>
             </div>
           </div>
 
-          <div className="bg-[#fcfaf5] p-6 rounded-2xl border border-[#dfd1b5] space-y-3">
+          <div className="bg-[var(--bg-raised)] p-6 rounded-2xl border border-[var(--line-default)] space-y-3">
             <div className="flex text-amber-500">
               {'★★★★★'}
             </div>
             <p className="text-xs text-[var(--ink)] italic leading-relaxed">
               &quot;We had 1,100 guests and 400 of them were strict Jain elders. The satvik paneer and jalebi counter was handled with extreme religious purity. Every single guest complimented the food. Not a single person was kept waiting.&quot;
             </p>
-            <div className="pt-2 border-t border-[#dfd1b5]/60 text-xs">
+            <div className="pt-2 border-t border-[color-mix(in_srgb,var(--line-default)_60%,transparent)] text-xs">
               <strong className="block text-[var(--ink)]">Hasmukhbhai Shah</strong>
               <span className="text-[10px] text-[var(--ink-muted)]">Royal Wedding, Ahmedabad</span>
             </div>
           </div>
 
-          <div className="bg-[#fcfaf5] p-6 rounded-2xl border border-[#dfd1b5] space-y-3">
+          <div className="bg-[var(--bg-raised)] p-6 rounded-2xl border border-[var(--line-default)] space-y-3">
             <div className="flex text-amber-500">
               {'★★★★★'}
             </div>
             <p className="text-xs text-[var(--ink)] italic leading-relaxed">
               &quot;The 48-hour highway route guidance gave us total peace of mind. Chef Anand&apos;s tandoors and crew were at the farmhouse at 5:00 AM sharp before the morning ceremonies started. Outstanding professionalism!&quot;
             </p>
-            <div className="pt-2 border-t border-[#dfd1b5]/60 text-xs">
+            <div className="pt-2 border-t border-[color-mix(in_srgb,var(--line-default)_60%,transparent)] text-xs">
               <strong className="block text-[var(--ink)]">Col. R. S. Rathore</strong>
               <span className="text-[10px] text-[var(--ink-muted)]">Farmhouse Reception, Delhi NCR</span>
             </div>
@@ -730,23 +749,22 @@ export function WeddingBookingExperience() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-          <button
-            onClick={() => {
-              soundEngine.playBrassChime();
-              setActiveTab('calendar');
-            }}
-            className="w-full sm:w-auto"
+          <Button3D
+            variant="cream"
+            sound="chime"
+            onClick={() => setActiveTab('calendar')}
+            className="w-full sm:w-auto px-6 py-3.5 text-xs"
           >
-            <Button3D variant="cream" className="w-full sm:w-auto px-6 py-3.5 text-xs">
-              <span>Open Chef Kitchen Console 🧑‍🍳</span>
-            </Button3D>
-          </button>
+            <span>Open Chef Kitchen Console 🧑‍🍳</span>
+          </Button3D>
 
-          <a href="#wedding-estimator" className="w-full sm:w-auto">
-            <Button3D variant="vacant" className="w-full sm:w-auto px-6 py-3.5 text-xs">
-              <span>Book My Wedding Date 💍</span>
-            </Button3D>
-          </a>
+          <Button3D
+            variant="vacant"
+            onClick={scrollToEstimator}
+            className="w-full sm:w-auto px-6 py-3.5 text-xs"
+          >
+            <span>Book My Wedding Date 💍</span>
+          </Button3D>
         </div>
       </section>
     </div>

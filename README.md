@@ -32,11 +32,11 @@ CHEF-OS maintains three primary canonical documentation files governing the prod
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | Next.js 15 (App Router) · React 19 · TypeScript 5.6 |
-| **Styling & Animation** | Tailwind CSS v4 · GSAP · Framer Motion |
+| **Frontend** | Next.js 15 (App Router) · React 19 · TypeScript 5.7 |
+| **Styling & Animation** | Tailwind CSS 3.4 · Framer Motion · GSAP |
 | **3D (Phase 2)** | Three.js · React Three Fiber (R3F) |
-| **Backend & Database** | Supabase (PostgreSQL 16 + RLS + Realtime) |
-| **AI & Voice** | Vercel AI SDK · OpenAI Whisper |
+| **Backend & Database** | Supabase (PostgreSQL 16 + RLS + Realtime + pg_cron) · Prisma (introspected) |
+| **AI & Voice** | AI4Bharat IndicConformer (speech) · Vercel AI SDK + Gemini (extraction) |
 | **Notifications** | WhatsApp Business Cloud API (Meta Graph) |
 | **Offline** | Serwist / Workbox · IndexedDB (Dexie.js) |
 
@@ -47,6 +47,15 @@ CHEF-OS maintains three primary canonical documentation files governing the prod
 | `v1.0.0` | Initial PRD — comprehensive catering & ingredient logistics engine |
 | `v1.1.0` | Priority features — Calendar, Intake, WhatsApp, 48h Reminders |
 | `v2.0.0` | Master Unified Specification — Phase 1 MVP + Phase 2 GA |
+| `v2.1.0` (docs) | One database model, complete RLS, exact 48-hour reminders, canonical folder layout and design system |
+
+## Getting Started
+
+```bash
+cp .env.example .env    # fill in values (see Backend_Architecture.md §11)
+npm install
+npm run dev
+```
 
 ```bash
 # View history of any file

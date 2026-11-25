@@ -44,7 +44,7 @@ export function DishConveyor({ selectedDishIds, onToggleDish }: DishConveyorProp
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap select-none ${
               activeCategory === cat.id
                 ? 'bg-[var(--color-copper)] text-white shadow-md -translate-y-0.5'
-                : 'bg-[#f0e6d2] text-[var(--ink)] hover:bg-[#e4d7bf] border border-[#d6c7a8]'
+                : 'bg-[var(--bg-sunken)] text-[var(--ink)] hover:bg-[var(--line-subtle)] border border-[var(--line-strong)]'
             }`}
           >
             {cat.label}
@@ -66,8 +66,8 @@ export function DishConveyor({ selectedDishIds, onToggleDish }: DishConveyorProp
               }}
               className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between select-none relative ${
                 isSelected
-                  ? 'bg-[#f4faf5] border-[var(--color-vacant)] shadow-md ring-2 ring-[var(--color-vacant)]'
-                  : 'bg-[var(--paper)] border-[#dfd1b5] hover:border-[var(--color-copper)] hover:shadow-sm'
+                  ? 'bg-[var(--status-vacant-soft)] border-[var(--color-vacant)] shadow-md ring-2 ring-[var(--color-vacant)]'
+                  : 'bg-[var(--paper)] border-[var(--line-default)] hover:border-[var(--color-copper)] hover:shadow-sm'
               }`}
             >
               <div>
@@ -95,7 +95,7 @@ export function DishConveyor({ selectedDishIds, onToggleDish }: DishConveyorProp
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-transform ${
                       isSelected
                         ? 'bg-[var(--color-vacant)] text-white scale-110 shadow-sm'
-                        : 'bg-[#eee3cd] text-[var(--ink-muted)]'
+                        : 'bg-[var(--bg-sunken)] text-[var(--ink-muted)]'
                     }`}
                   >
                     {isSelected ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
@@ -115,7 +115,7 @@ export function DishConveyor({ selectedDishIds, onToggleDish }: DishConveyorProp
               </div>
 
               {/* Action Bar */}
-              <div className="mt-3 pt-2 border-t border-[#dfd1b5] flex items-center justify-between text-[10px]">
+              <div className="mt-3 pt-2 border-t border-[var(--line-default)] flex items-center justify-between text-[10px]">
                 <span className="text-[var(--ink-muted)]">
                   {dish.ingredients.length} Ingredients
                 </span>

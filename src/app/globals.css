@@ -1,154 +1,268 @@
-@import url('https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=cabinet-grotesk@400,500,700,800,900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   CHEF-OS design tokens: "basil, marigold and kumkum on ivory"
+   A three-tier colour hierarchy taken from the work itself (herbs, wedding garlands, vermilion):
+     1. Primary  basil green   (--brand)   actions, selection, structure
+     2. Accent   marigold      (--accent)  today, highlights, tentative (in talks)
+     3. Signal   kumkum red    (--signal)  finalized, alerts, destructive
+   Rules of use:
+   - Components read SEMANTIC tokens (--bg-*, --text-*, --line-*, --brand-*, --accent-*, --status-*).
+   - Legacy names (--ink, --paper, --color-*) are kept as aliases so older screens keep working.
+   - Never hard-code a hex colour in a component; add or reuse a token.
+   ========================================================================== */
 @layer base {
   :root {
-    /* Fonts */
-    --font-clash: "Clash Display", system-ui, sans-serif;
-    --font-cabinet: "Cabinet Grotesk", system-ui, sans-serif;
+    /* ── Typography ───────────────────────────────────────────── */
+    --font-display: "Fraunces", Georgia, serif;          /* headings, month titles, names */
+    --font-body: var(--font-sans), system-ui, sans-serif; /* interface text */
+    --font-clash: var(--font-display);                   /* legacy alias */
+    --font-cabinet: var(--font-body);                    /* legacy alias */
 
-    /* Palette Tokens */
-    --ink: #1d2a1f;            /* Deep forest slate black */
-    --ink-muted: #5d6b55;      /* Herbal muted gray-green */
-    --paper: #fffdf6;          /* Clean cream parchment */
-    --paper-dark: #f6efe0;     /* Warm table linen base */
-    --paper-stripe: #efe2c6;   /* Subtle striped awning tone */
+    /* ── Neutrals: warm ivory ─────────────────────────────────── */
+    --bg-canvas: #f4eedf;     /* page */
+    --bg-surface: #fffcf4;    /* cards, panels */
+    --bg-raised: #ffffff;     /* popovers, inputs, calendar days */
+    --bg-sunken: #ebe2cc;     /* wells, weekend columns, segmented-control tracks */
+    --line-subtle: #e8dfc8;   /* inner dividers */
+    --line-default: #d8cba9;  /* card and input borders */
+    --line-strong: #b3a27a;   /* emphasised borders, hover borders */
 
-    /* Semantic Status Accents */
-    --color-vacant: #1f6b45;   /* Rich basil green (Calendar Vacant) */
-    --color-talks: #f2b134;    /* Saffron golden yellow (In Talks) */
-    --color-booked: #d83a2b;   /* Paprika crimson red (Finalized) */
-    --color-copper: #c97a3e;   /* Burnished tandoor copper */
+    /* ── Calendar frame: deliberately different from card borders ── */
+    --frame: #173626;         /* 2px outer frame and weekday band of the month board */
+    --on-frame: #f3ecd9;      /* text on the frame */
+    --grid-line: #c4b58c;     /* the board's own cell lines: clearly visible */
 
-    /* Dietary Classification Accents */
-    --color-diet-veg: #1f6b45;     /* Pure Vegetarian (Green dot) */
-    --color-diet-nonveg: #d83a2b;  /* Non-Vegetarian (Red triangle) */
-    --color-diet-jain: #f2b134;    /* Jain - No Root Veg/Garlic (Amber leaf) */
+    /* ── Ink (text) ──────────────────────────────────────────── */
+    --text-strong: #1b2a22;   /* headings, key figures */
+    --text-default: #2b3a31;  /* body */
+    --text-muted: #586453;    /* secondary text (6:1 on surface) */
+    --text-faint: #8d9684;    /* decorative or disabled only */
+
+    /* ── 1. Primary: basil green ─────────────────────────────── */
+    --brand: #1e4d3b;         /* primary actions, selection ends */
+    --brand-strong: #153a2b;  /* hover / pressed */
+    --brand-soft: #dbe9d9;    /* selection tint, hover tint */
+    --brand-mid: #b4d2b7;     /* selection borders */
+    --focus: #1e4d3b;         /* focus ring */
+    --ink: #17291f;           /* dark surfaces (header) */
+    --ink-soft: #23392d;      /* lifted dark surface */
+
+    /* ── 2. Accent: marigold ─────────────────────────────────── */
+    --accent: #e3a008;        /* today, brand mark, highlights */
+    --accent-strong: #c98a06;
+    --accent-soft: #fbefc8;
+    --accent-ink: #6e4700;    /* text on soft accent (7:1) */
+
+    /* ── 3. Signal: kumkum red ───────────────────────────────── */
+    --signal: #b3261e;
+    --signal-soft: #f9e1dc;
+    --whatsapp: #25d366;      /* WhatsApp brand green: its button only */
+    --whatsapp-soft: #d9f5e3;
+    --whatsapp-ink: #0b6a2f;
+    --signal-ink: #7c1913;
+
+    /* ── Booking status: solid, soft fill, text ink ────────────── */
+    --status-vacant: #2f8a4e;           /* fresh leaf */
+    --status-vacant-soft: #e3f1dc;
+    --status-vacant-ink: #1b5a32;
+    --status-talks: #c98a06;            /* marigold, tentative */
+    --status-talks-soft: #fbefc8;
+    --status-talks-ink: #6e4700;
+    --status-booked: #b3261e;           /* kumkum, finalized */
+    --status-booked-soft: #f9e1dc;
+    --status-booked-ink: #7c1913;
+    --status-done: #7a7566;             /* completed / cancelled */
+    --status-done-soft: #ece7da;
+
+    /* ── Radius scale ───────────────────────────────────────── */
+    --radius-xs: 4px;
+    --radius-sm: 8px;    /* inputs, buttons */
+    --radius-md: 12px;   /* cards, ribbons-in-cards */
+    --radius-lg: 16px;   /* panels */
+    --radius-xl: 24px;   /* hero containers */
+
+    /* ── Elevation: warm-tinted, two layers each ───────────────── */
+    --shadow-1: 0 1px 2px rgb(60 40 10 / 0.07), 0 1px 3px rgb(60 40 10 / 0.05);
+    --shadow-2: 0 2px 4px rgb(60 40 10 / 0.05), 0 8px 20px -6px rgb(60 40 10 / 0.14);
+    --shadow-3: 0 4px 8px rgb(60 40 10 / 0.06), 0 24px 48px -12px rgb(40 30 10 / 0.3);
+
+    /* ── Spacing (4px base) ─────────────────────────────────── */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+
+    /* ── Motion ─────────────────────────────────────────────── */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+
+    /* ── Legacy aliases (older screens) ─────────────────────────── */
+    --ink-muted: var(--text-muted);
+    --paper: var(--bg-surface);
+    --paper-dark: var(--bg-canvas);
+    --paper-stripe: var(--bg-sunken);
+    --color-vacant: var(--status-vacant);
+    --color-talks: var(--accent);
+    --color-booked: var(--signal);
+    --color-copper: #a85f1b;     /* tandoor copper: eyebrows and small accents (4.7:1 on surface) */
+    --color-diet-veg: var(--status-vacant);
+    --color-diet-nonveg: var(--signal);
+    --color-diet-jain: var(--accent);
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--ink-muted) var(--paper-dark);
+    scrollbar-color: color-mix(in srgb, var(--line-strong) 55%, transparent) transparent;
+  }
+
+  html {
+    font-optical-sizing: auto;
   }
 
   body {
-    font-family: var(--font-cabinet);
-    background-color: #f7f1e4;
-    color: var(--ink);
+    font-family: var(--font-body);
+    font-feature-settings: "kern", "liga", "calt";
+    color: var(--text-default);
     min-height: 100vh;
-    background-image: 
-      radial-gradient(ellipse 70% 60% at 50% 20%, rgba(255, 253, 246, 0.85) 0%, rgba(246, 239, 224, 0.4) 60%, transparent 100%),
-      linear-gradient(180deg, #fbf7ee 0%, #f3ebd9 100%);
-    background-attachment: fixed;
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(1200px 520px at 50% -140px, #fffdf6 0%, rgb(255 253 246 / 0) 70%);
+    background-repeat: no-repeat;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    color: var(--text-strong);
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: var(--brand-mid);
+    color: var(--text-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
-.font-clash {
-  font-family: var(--font-clash);
-}
+.font-clash { font-family: var(--font-display); }
+.font-cabinet { font-family: var(--font-body); }
+.font-display { font-family: var(--font-display); }
 
-.font-cabinet {
-  font-family: var(--font-cabinet);
-}
-
-/* Awning Scallop Header Border */
+/* Awning scallop header border: the product's one decorative motif */
 .awning-scallop {
-  background: radial-gradient(circle at 28px 0, var(--color-vacant) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
+  background: radial-gradient(circle at 28px 0, var(--status-vacant) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
 }
 
 .awning-scallop-copper {
   background: radial-gradient(circle at 28px 0, var(--color-copper) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
 }
 
-/* Tactile 3D Buttons with Physical Press Depth (.kbtn) */
+/* ==========================================================================
+   Buttons (.kbtn): one refined system, variants set three custom properties
+   ========================================================================== */
 .kbtn {
-  --btn-face: #1d2a1f;
-  --btn-shadow: #0a110b;
+  --btn-bg: var(--brand);
+  --btn-bg-hover: var(--brand-strong);
   --btn-text: #ffffff;
+  --btn-border: transparent;
 
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 48px;
-  padding: 10px 24px;
-  border-radius: 14px;
-  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--btn-border);
+  font-weight: 650;
   font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
   color: var(--btn-text);
-  background-color: var(--btn-face);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0) 50%,
-    rgba(0, 0, 0, 0.25) 100%
-  );
-  box-shadow: 0 6px 0 var(--btn-shadow), 0 12px 20px rgba(29, 42, 31, 0.22);
-  transition: transform 0.12s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.12s ease;
+  background-color: var(--btn-bg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px rgb(30 20 5 / 0.3),
+    0 6px 14px -6px rgb(30 20 5 / 0.42);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   user-select: none;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .kbtn:hover:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 4px 0 var(--btn-shadow), 0 8px 14px rgba(29, 42, 31, 0.22);
+  background-color: var(--btn-bg-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 2px 4px rgb(30 20 5 / 0.3),
+    0 10px 20px -8px rgb(30 20 5 / 0.45);
 }
 
 .kbtn:active:not(:disabled) {
-  transform: translateY(6px);
-  box-shadow: 0 0 0 var(--btn-shadow), 0 2px 6px rgba(29, 42, 31, 0.18);
+  transform: translateY(0);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.22), 0 1px 1px rgb(30 20 5 / 0.2);
 }
 
 .kbtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  box-shadow: 0 2px 0 var(--btn-shadow);
-  transform: translateY(4px);
+  box-shadow: none;
 }
 
-/* Status Variants */
 .kbtn-vacant {
-  --btn-face: #1f6b45;
-  --btn-shadow: #0f3d26;
-  --btn-text: #ffffff;
+  --btn-bg: var(--status-vacant);
+  --btn-bg-hover: color-mix(in srgb, var(--status-vacant) 82%, black);
 }
 
 .kbtn-booked {
-  --btn-face: #d83a2b;
-  --btn-shadow: #8f2116;
-  --btn-text: #ffffff;
+  --btn-bg: var(--signal);
+  --btn-bg-hover: color-mix(in srgb, var(--signal) 82%, black);
 }
 
 .kbtn-saffron {
-  --btn-face: #e59b1a;
-  --btn-shadow: #996205;
-  --btn-text: #1d2a1f;
+  --btn-bg: var(--accent);
+  --btn-bg-hover: var(--accent-strong);
+  --btn-text: var(--text-strong);
 }
 
 .kbtn-cream {
-  --btn-face: #fffdf6;
-  --btn-shadow: #c9bca0;
-  --btn-text: #1d2a1f;
-  border: 1px solid #d6c8a6;
+  --btn-bg: var(--bg-raised);
+  --btn-bg-hover: var(--bg-sunken);
+  --btn-text: var(--text-strong);
+  --btn-border: var(--line-default);
+  box-shadow: var(--shadow-1);
+}
+
+.kbtn-cream:hover:not(:disabled) {
+  box-shadow: var(--shadow-2);
 }
 
 .kbtn-copper {
-  --btn-face: #c97a3e;
-  --btn-shadow: #7e461b;
-  --btn-text: #ffffff;
+  --btn-bg: var(--color-copper);
+  --btn-bg-hover: color-mix(in srgb, var(--color-copper) 80%, black);
 }
 
-/* Perforated Thermal Receipt Ticket Container */
+/* Perforated receipt ticket container */
 .paper-ticket {
-  background: var(--paper);
-  border: 1px solid #e8dec8;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
   position: relative;
-  box-shadow: 0 10px 30px rgba(29, 42, 31, 0.12);
+  box-shadow: var(--shadow-2);
 }
 
 .paper-ticket::after {
@@ -158,30 +272,31 @@
   left: 0;
   right: 0;
   height: 8px;
-  background: radial-gradient(circle, transparent, transparent 50%, var(--paper) 50%, var(--paper) 100%);
+  background: radial-gradient(circle, transparent, transparent 50%, var(--bg-surface) 50%, var(--bg-surface) 100%);
   background-size: 16px 16px;
 }
 
-/* WebKit-specific scrollbar styling */
+/* WebKit scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--paper-dark);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--ink-muted);
-  border-radius: 4px;
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 2px solid var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ink);
+  background: var(--text-muted);
 }
 
-/* Authentic Food Plating & Steam Animations */
+/* Food plating & steam animations */
 @keyframes dropFood {
   0% {
     transform: translateY(-40px) scale(0.65);
@@ -257,11 +372,43 @@
   animation: gheeGleam 1.2s ease-out forwards;
 }
 
-/* Leaf Folding Animation (when wrapped like Roll Call wrap) */
+/* Leaf folding animation */
 .leaf-board {
   transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
 .leaf-folded {
   transform: scale(0.88) rotate(-2deg);
+}
+
+/* Hide a scrollbar but keep the element scrollable (touch, wheel, keyboard, arrow buttons) */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Event icons give a small wiggle when their day cell or row is hovered or focused */
+@keyframes iconWiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-12deg) scale(1.12); }
+  60% { transform: rotate(9deg) scale(1.12); }
+}
+.group:hover .icon-wiggle,
+.group:focus-visible .icon-wiggle {
+  animation: iconWiggle 0.6s ease-in-out;
+}
+
+/* Respect the device's Reduce Motion setting for every CSS animation and transition */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -19,7 +19,7 @@ export function HighwayCorridorPass() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="bg-[var(--paper)] p-6 rounded-2xl border border-[#e2d6be] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-[var(--paper)] p-6 rounded-2xl border border-[var(--line-subtle)] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs uppercase font-extrabold tracking-widest text-[var(--color-copper)]">
             Feature 5: 48-Hour Macro Route Guidance
@@ -39,7 +39,7 @@ export function HighwayCorridorPass() {
             soundEngine.playClick();
             setActiveEventId(e.target.value);
           }}
-          className="bg-[#fcfaf5] border-2 border-[#dfd1b5] rounded-xl px-3 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)]"
+          className="bg-[var(--bg-raised)] border-2 border-[var(--line-default)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)]"
         >
           {events.map((evt) => (
             <option key={evt.id} value={evt.id}>
@@ -50,7 +50,7 @@ export function HighwayCorridorPass() {
       </div>
 
       {/* The Transit Pass Card */}
-      <div className="bg-[#1a251c] text-[#fffdf6] rounded-3xl p-6 sm:p-10 border-4 border-[var(--color-copper)] shadow-2xl relative overflow-hidden">
+      <div className="bg-[var(--ink)] text-[var(--bg-surface)] rounded-3xl p-6 sm:p-10 border-4 border-[var(--color-copper)] shadow-2xl relative overflow-hidden">
         {/* Pass Top Ribbon */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-white/15">
           <div className="flex items-center gap-3">
@@ -74,15 +74,27 @@ export function HighwayCorridorPass() {
         </div>
 
         {/* Big Highway Corridor Banner */}
-        <div className="my-8 bg-[#253628] border-2 border-[var(--color-talks)] rounded-2xl p-6 shadow-inner space-y-3">
+        <div className="my-8 bg-[var(--ink-soft)] border-2 border-[var(--color-talks)] rounded-2xl p-6 shadow-inner space-y-3">
           <div className="flex items-center gap-2 text-[var(--color-talks)] text-xs font-black uppercase tracking-wider">
             <Compass className="w-4 h-4 animate-spin-slow" />
             <span>Recommended Macro Highway Corridor</span>
           </div>
 
-          <p className="text-2xl sm:text-3xl font-black font-sans text-white tracking-tight">
-            {currentEvent?.macroRouteCorridor || 'National Highway Corridor via Major Bypass'}
-          </p>
+          {currentEvent?.macroRouteCorridor ? (
+            <p className="text-2xl sm:text-3xl font-black font-sans text-white tracking-tight">
+              {currentEvent.macroRouteCorridor}
+            </p>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-xl sm:text-2xl font-black font-sans text-white tracking-tight">
+                Route corridor not calculated yet
+              </p>
+              <p className="text-xs text-amber-200/80">
+                It is worked out from your kitchen to this venue when the 48-hour reminder is prepared. Until then, use the
+                Google Maps link below and follow the venue landmark.
+              </p>
+            </div>
+          )}
 
           {currentEvent?.bypassTown && (
             <div className="flex items-center gap-2 text-xs sm:text-sm text-amber-200/90 font-medium bg-black/20 p-3 rounded-xl border border-white/10">
@@ -142,21 +154,17 @@ export function HighwayCorridorPass() {
             <span>Direct Deep-Link to exact venue coordinates with live traffic.</span>
           </div>
 
+          {/* A styled link (not a button inside a link) keeps the HTML valid */}
           <a
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundEngine.playBrassChime()}
-            className="w-full sm:w-auto"
+            className="kbtn kbtn-vacant w-full sm:w-auto py-4 px-8 text-base font-black shadow-lg"
           >
-            <Button3D
-              variant="vacant"
-              className="w-full sm:w-auto py-4 px-8 text-base font-black shadow-lg"
-            >
-              <Navigation className="w-5 h-5 mr-1" />
-              <span>Open in Google Maps Navigation</span>
-              <ExternalLink className="w-4 h-4 ml-1 opacity-70" />
-            </Button3D>
+            <Navigation className="w-5 h-5 mr-1" />
+            <span>Open in Google Maps Navigation</span>
+            <ExternalLink className="w-4 h-4 ml-1 opacity-70" />
           </a>
         </div>
       </div>

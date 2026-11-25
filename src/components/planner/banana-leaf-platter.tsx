@@ -74,7 +74,7 @@ export function BananaLeafPlatter({
       {/* Platter Type Switcher Tabs & Fullness Gauge */}
       <div className="w-full flex flex-wrap items-center justify-between gap-3 mb-4 px-2">
         {/* Style Selector */}
-        <div className="flex items-center gap-1.5 bg-[#ebe0c7] p-1.5 rounded-2xl border border-[#d6c7a8] shadow-inner">
+        <div className="flex items-center gap-1.5 bg-[var(--line-subtle)] p-1.5 rounded-2xl border border-[var(--line-strong)] shadow-inner">
           <button
             type="button"
             onClick={() => {
@@ -83,8 +83,8 @@ export function BananaLeafPlatter({
             }}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               platterType === 'banana_leaf'
-                ? 'bg-[#1b4329] text-white shadow-sm'
-                : 'text-[#2a382c] hover:bg-black/5'
+                ? 'bg-[var(--status-vacant-ink)] text-white shadow-sm'
+                : 'text-[var(--ink-soft)] hover:bg-black/5'
             }`}
           >
             <span>🌿 South Banana Leaf</span>
@@ -99,7 +99,7 @@ export function BananaLeafPlatter({
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               platterType === 'brass_thali'
                 ? 'bg-[#925419] text-white shadow-sm'
-                : 'text-[#2a382c] hover:bg-black/5'
+                : 'text-[var(--ink-soft)] hover:bg-black/5'
             }`}
           >
             <span>👑 Royal Brass Thali</span>
@@ -114,7 +114,7 @@ export function BananaLeafPlatter({
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               platterType === 'silver_platter'
                 ? 'bg-[#475569] text-white shadow-sm'
-                : 'text-[#2a382c] hover:bg-black/5'
+                : 'text-[var(--ink-soft)] hover:bg-black/5'
             }`}
           >
             <span>✨ Silver Platter</span>

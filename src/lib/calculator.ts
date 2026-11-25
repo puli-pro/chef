@@ -72,7 +72,6 @@ export function calculateEventIngredients(
 
   // Convert to formatted commercial line items
   const results: CalculatedIngredientItem[] = [];
-  const primaryLang = event.customer.preferredLanguages[0] || 'hi';
 
   aggregatedMap.forEach(({ exactRawQty, ingredient }) => {
     const rawRounded = Math.round(exactRawQty * 100) / 100;
@@ -88,7 +87,7 @@ export function calculateEventIngredients(
     } else if (ingredient.commercialPackType === 'sack_25kg') {
       packDescription = `${packCount} x 25kg Katta (${commercialQty} kg)`;
     } else if (ingredient.commercialPackType === 'tin_15l') {
-      packDescription = `${packCount} x 15L Tin (${commercialQty} kg/L)`;
+      packDescription = `${packCount} x 15L Tin (${commercialQty} L)`;
     } else if (ingredient.commercialPackSize > 1) {
       packDescription = `${packCount} x ${packSize} ${ingredient.standardUnit} packs`;
     }
@@ -98,7 +97,7 @@ export function calculateEventIngredients(
     results.push({
       ingredientId: ingredient.id,
       name: ingredient.name,
-      vernacularName: ingredient.vernacularNames[primaryLang] || ingredient.name,
+      vernacularName: pickVernacularName(ingredient, event.customer.preferredLanguages),
       category: ingredient.category,
       rawExactQuantity: rawRounded,
       roundedCommercialQuantity: commercialQty,
@@ -111,12 +110,42 @@ export function calculateEventIngredients(
   return results.sort((a, b) => a.category.localeCompare(b.category));
 }
 
+/**
+ * Local-language name in the customer's first preferred Indian language that we have a translation for.
+ * English is skipped (the English name is always shown alongside), falling back to Hindi, then English.
+ */
+export function pickVernacularName(ingredient: Ingredient, preferredLanguages: string[]): string {
+  for (const lang of [...preferredLanguages, 'hi']) {
+    if (lang === 'en') continue;
+    const name = ingredient.vernacularNames[lang];
+    if (name) return name;
+  }
+  return ingredient.name;
+}
+
+/** "Onions (ప్యాజ్)" — or just "Onions" when there is no different local name to show. */
+export function displayName(item: Pick<CalculatedIngredientItem, 'name' | 'vernacularName'>): string {
+  return item.vernacularName && item.vernacularName !== item.name ? `${item.name} (${item.vernacularName})` : item.name;
+}
+
+/** Splits totals by kind so kilograms and litres are never added together. */
+export function summarizeQuantities(items: CalculatedIngredientItem[]): { weightKg: number; volumeL: number } {
+  let weightKg = 0;
+  let volumeL = 0;
+  for (const item of items) {
+    if (item.unit === 'kg') weightKg += item.rawExactQuantity;
+    else if (item.unit === 'g') weightKg += item.rawExactQuantity / 1000;
+    else if (item.unit === 'liter') volumeL += item.rawExactQuantity;
+    else if (item.unit === 'ml') volumeL += item.rawExactQuantity / 1000;
+  }
+  return { weightKg, volumeL };
+}
+
 // Format WhatsApp message formatted with bold emojis and category grouping
 export function formatWhatsAppGroceryMessage(
   event: CateringEvent,
   calculatedItems: CalculatedIngredientItem[]
 ): string {
-  const primaryLang = event.customer.preferredLanguages[0] || 'hi';
   const customerName = event.customer.fullName;
 
   let msg = `🍽️ *CHEF-OS VERIFIED INGREDIENT LIST*\n`;
@@ -149,7 +178,7 @@ export function formatWhatsAppGroceryMessage(
   for (const [cat, items] of Object.entries(grouped)) {
     msg += `${categoryHeaders[cat] || cat.toUpperCase()}\n`;
     for (const item of items) {
-      msg += `• ${item.name} (${item.vernacularName}): *${item.commercialPackDescription}*\n`;
+      msg += `• ${displayName(item)}: *${item.commercialPackDescription}*\n`;
     }
     msg += `\n`;
   }

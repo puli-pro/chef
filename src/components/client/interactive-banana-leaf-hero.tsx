@@ -153,7 +153,7 @@ export function InteractiveBananaLeafHero() {
         {/* LEFT COLUMN: INTERACTIVE PREP TOOLS */}
         <div className="lg:col-span-3 flex flex-row lg:flex-col items-center justify-center gap-3">
           {/* Surface Canvas Selector */}
-          <div className="w-full bg-[#f4ecd9]/90 backdrop-blur-xs p-2 rounded-2xl border border-[#d6c7a8] shadow-xs">
+          <div className="w-full bg-[color-mix(in_srgb,var(--bg-sunken)_90%,transparent)] backdrop-blur-xs p-2 rounded-2xl border border-[var(--line-strong)] shadow-xs">
             <span className="text-[10px] font-clash font-bold uppercase tracking-wider text-[var(--ink-muted)] block text-center mb-1">
               Platter Canvas
             </span>
@@ -166,8 +166,8 @@ export function InteractiveBananaLeafHero() {
                 }}
                 className={`py-1.5 px-1 text-center rounded-xl text-[11px] font-clash font-semibold transition-all ${
                   platterSurface === 'banana_leaf'
-                    ? 'bg-[#1b4329] text-white shadow-xs'
-                    : 'text-[var(--ink)] hover:bg-[#e8dcbf]'
+                    ? 'bg-[var(--status-vacant-ink)] text-white shadow-xs'
+                    : 'text-[var(--ink)] hover:bg-[var(--line-subtle)]'
                 }`}
               >
                 🌿 Leaf
@@ -180,8 +180,8 @@ export function InteractiveBananaLeafHero() {
                 }}
                 className={`py-1.5 px-1 text-center rounded-xl text-[11px] font-clash font-semibold transition-all ${
                   platterSurface === 'brass_thali'
-                    ? 'bg-[#c97a3e] text-white shadow-xs'
-                    : 'text-[var(--ink)] hover:bg-[#e8dcbf]'
+                    ? 'bg-[var(--color-copper)] text-white shadow-xs'
+                    : 'text-[var(--ink)] hover:bg-[var(--line-subtle)]'
                 }`}
               >
                 ✨ Brass
@@ -195,7 +195,7 @@ export function InteractiveBananaLeafHero() {
                 className={`py-1.5 px-1 text-center rounded-xl text-[11px] font-clash font-semibold transition-all ${
                   platterSurface === 'silver_platter'
                     ? 'bg-stone-700 text-white shadow-xs'
-                    : 'text-[var(--ink)] hover:bg-[#e8dcbf]'
+                    : 'text-[var(--ink)] hover:bg-[var(--line-subtle)]'
                 }`}
               >
                 👑 Silver
@@ -204,7 +204,7 @@ export function InteractiveBananaLeafHero() {
           </div>
 
           {/* Tool 1: Brass Ghee Saucer with Spoon */}
-          <div className="w-full bg-[#fffdf6]/90 backdrop-blur-xs p-3 rounded-2xl border border-[#dfd1b5] shadow-xs relative flex flex-col items-center text-center">
+          <div className="w-full bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-xs p-3 rounded-2xl border border-[var(--line-default)] shadow-xs relative flex flex-col items-center text-center">
             <span className="absolute -top-2 left-3 bg-amber-500 text-amber-950 font-serif italic text-xs px-2 py-0.2 rounded-full shadow-xs">
               pour ghee ↘
             </span>
@@ -240,7 +240,7 @@ export function InteractiveBananaLeafHero() {
           </div>
 
           {/* Tool 2: Copper Handi with Saffron Rice */}
-          <div className="w-full bg-[#fffdf6]/90 backdrop-blur-xs p-3 rounded-2xl border border-[#dfd1b5] shadow-xs relative flex flex-col items-center text-center">
+          <div className="w-full bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-xs p-3 rounded-2xl border border-[var(--line-default)] shadow-xs relative flex flex-col items-center text-center">
             <span className="absolute -top-2 right-3 bg-orange-600 text-white font-serif italic text-xs px-2 py-0.2 rounded-full shadow-xs">
               ladle rice ↓
             </span>
@@ -288,7 +288,7 @@ export function InteractiveBananaLeafHero() {
             <div
               className={`w-full h-full relative overflow-hidden transition-all duration-500 shadow-2xl flex items-center justify-center ${
                 platterSurface === 'banana_leaf'
-                  ? 'rounded-[40px] border-2 border-[#2b5936]'
+                  ? 'rounded-[40px] border-2 border-[var(--status-vacant-ink)]'
                   : platterSurface === 'brass_thali'
                   ? 'rounded-full border-6 border-amber-600'
                   : 'rounded-full border-6 border-stone-300'
@@ -450,9 +450,9 @@ export function InteractiveBananaLeafHero() {
 
         {/* RIGHT COLUMN: TILTED KITCHEN ORDER TICKET (KOT RECEIPT) */}
         <div className="lg:col-span-3 flex flex-col items-center lg:items-end">
-          <div className="w-full max-w-xs paper-ticket p-5 rounded-2xl border border-[#dfd1b5] shadow-xl space-y-3.5 transform lg:rotate-1 hover:rotate-0 transition-transform duration-300">
+          <div className="w-full max-w-xs paper-ticket p-5 rounded-2xl border border-[var(--line-default)] shadow-xl space-y-3.5 transform lg:rotate-1 hover:rotate-0 transition-transform duration-300">
             {/* Ticket Header */}
-            <div className="border-b-2 border-dashed border-[#dfd1b5] pb-2 text-center space-y-0.5">
+            <div className="border-b-2 border-dashed border-[var(--line-default)] pb-2 text-center space-y-0.5">
               <h3 className="font-clash text-lg font-bold text-[var(--ink)] tracking-tight">
                 Roll<em>Call</em> <span className="font-serif italic font-normal text-[var(--color-booked)]">Catering</span>
               </h3>
@@ -462,7 +462,7 @@ export function InteractiveBananaLeafHero() {
             </div>
 
             {/* Headcount Stepper */}
-            <div className="bg-[#f7f2e5] p-2.5 rounded-xl border border-[#e4d7bf] space-y-1.5">
+            <div className="bg-[var(--bg-sunken)] p-2.5 rounded-xl border border-[var(--line-subtle)] space-y-1.5">
               <div className="flex items-center justify-between text-xs font-clash font-bold text-[var(--ink)]">
                 <span className="flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-[var(--color-copper)]" />
@@ -480,7 +480,7 @@ export function InteractiveBananaLeafHero() {
                     soundEngine.playClick();
                     setHeadcount((c) => Math.max(100, c - 50));
                   }}
-                  className="w-7 h-7 rounded-lg bg-white border border-[#d6c7a8] font-bold text-xs text-[var(--ink)] hover:bg-stone-50 flex items-center justify-center shadow-xs"
+                  className="w-7 h-7 rounded-lg bg-white border border-[var(--line-strong)] font-bold text-xs text-[var(--ink)] hover:bg-stone-50 flex items-center justify-center shadow-xs"
                 >
                   <Minus className="w-3 h-3" />
                 </button>
@@ -497,7 +497,7 @@ export function InteractiveBananaLeafHero() {
                       className={`px-2 py-0.5 rounded-md text-[10px] font-clash font-bold transition-all ${
                         headcount === preset
                           ? 'bg-[var(--color-copper)] text-white shadow-xs'
-                          : 'bg-white text-[var(--ink-muted)] border border-[#dfd1b5]'
+                          : 'bg-white text-[var(--ink-muted)] border border-[var(--line-default)]'
                       }`}
                     >
                       {preset}
@@ -511,7 +511,7 @@ export function InteractiveBananaLeafHero() {
                     soundEngine.playClick();
                     setHeadcount((c) => c + 50);
                   }}
-                  className="w-7 h-7 rounded-lg bg-white border border-[#d6c7a8] font-bold text-xs text-[var(--ink)] hover:bg-stone-50 flex items-center justify-center shadow-xs"
+                  className="w-7 h-7 rounded-lg bg-white border border-[var(--line-strong)] font-bold text-xs text-[var(--ink)] hover:bg-stone-50 flex items-center justify-center shadow-xs"
                 >
                   <Plus className="w-3 h-3" />
                 </button>
@@ -526,7 +526,7 @@ export function InteractiveBananaLeafHero() {
                 </div>
               ) : (
                 selectedDishes.map((dish) => (
-                  <div key={dish.id} className="flex justify-between items-center text-stone-800 py-0.5 border-b border-[#f3ead7]/60">
+                  <div key={dish.id} className="flex justify-between items-center text-stone-800 py-0.5 border-b border-[color-mix(in_srgb,var(--bg-sunken)_60%,transparent)]">
                     <span className="truncate pr-2 font-clash font-medium text-xs">
                       {getShortName(dish)}
                     </span>
@@ -537,7 +537,7 @@ export function InteractiveBananaLeafHero() {
             </div>
 
             {/* Chef's Note Card */}
-            <div className="bg-[#faecd0] p-2 rounded-xl border border-[#e2cba0] text-[11px] space-y-0.5">
+            <div className="bg-[var(--bg-sunken)] p-2 rounded-xl border border-[var(--line-strong)] text-[11px] space-y-0.5">
               <span className="text-[10px] font-clash font-bold uppercase tracking-wider text-[#854d0e] block">
                 Chef&apos;s note
               </span>
@@ -552,7 +552,7 @@ export function InteractiveBananaLeafHero() {
             </div>
 
             {/* Total Section */}
-            <div className="border-t-2 border-dashed border-[#dfd1b5] pt-2 space-y-1">
+            <div className="border-t-2 border-dashed border-[var(--line-default)] pt-2 space-y-1">
               <div className="flex justify-between items-baseline">
                 <span className="font-clash text-xs font-bold text-[var(--ink-muted)]">Total</span>
                 <b className="font-clash text-2xl font-bold text-[var(--ink)] tracking-tight">
@@ -578,7 +578,7 @@ export function InteractiveBananaLeafHero() {
               <button
                 type="button"
                 onClick={handleStartOver}
-                className="px-3 py-3 rounded-xl text-xs font-clash font-bold bg-[#fffdf6] hover:bg-stone-50 border border-[#d6c7a8] text-[var(--ink)] shadow-xs transition-all flex items-center justify-center gap-1"
+                className="px-3 py-3 rounded-xl text-xs font-clash font-bold bg-[var(--bg-surface)] hover:bg-stone-50 border border-[var(--line-strong)] text-[var(--ink)] shadow-xs transition-all flex items-center justify-center gap-1"
                 title="Start over: Clears all dishes from the leaf"
               >
                 <RotateCcw className="w-3 h-3 text-stone-500" />

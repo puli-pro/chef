@@ -43,7 +43,7 @@ export function CulinaryBoard() {
   return (
     <div className="w-full space-y-6">
       {/* Top Banner: Event Context, Headcounts, and Date Switcher */}
-      <div className="w-full bg-[var(--paper)] p-5 sm:p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div className="w-full bg-[var(--paper)] p-5 sm:p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase font-extrabold tracking-widest text-[var(--color-copper)]">
@@ -77,7 +77,7 @@ export function CulinaryBoard() {
               soundEngine.playClick();
               setActiveEventId(e.target.value);
             }}
-            className="bg-[#fcfaf5] border-2 border-[#dfd1b5] rounded-xl px-3.5 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)] shadow-xs w-full lg:w-auto"
+            className="bg-[var(--bg-raised)] border-2 border-[var(--line-default)] rounded-xl px-3.5 py-2 text-xs font-bold text-[var(--ink)] outline-none focus:border-[var(--color-copper)] shadow-xs w-full lg:w-auto"
           >
             {events.map((evt) => (
               <option key={evt.id} value={evt.id}>
@@ -89,7 +89,7 @@ export function CulinaryBoard() {
       </div>
 
       {/* Multi-Date Session Navigation Tabs */}
-      <div className="w-full bg-[#eee2cb] p-2 rounded-2xl border border-[#d6c7a8] flex items-center gap-2 overflow-x-auto shadow-inner">
+      <div className="w-full bg-[var(--bg-sunken)] p-2 rounded-2xl border border-[var(--line-strong)] flex items-center gap-2 overflow-x-auto shadow-inner">
         {currentEvent?.sessions.map((sess) => {
           const isSelected = sess.id === currentSession?.id;
           return (
@@ -118,8 +118,8 @@ export function CulinaryBoard() {
       {/* THREE-COLUMN FULL-WIDTH ARTISANAL STAGE */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* COLUMN 1: DISH CONVEYOR & RECIPE SELECTOR (3.5 / 12 Cols) */}
-        <div className="lg:col-span-4 xl:col-span-3 bg-[var(--paper)] p-4 sm:p-5 rounded-3xl border-2 border-[#dfd1b5] shadow-md space-y-4">
-          <div className="border-b border-[#dfd1b5] pb-3 flex items-center justify-between">
+        <div className="lg:col-span-4 xl:col-span-3 bg-[var(--paper)] p-4 sm:p-5 rounded-3xl border-2 border-[var(--line-default)] shadow-md space-y-4">
+          <div className="border-b border-[var(--line-default)] pb-3 flex items-center justify-between">
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-[var(--color-copper)]">
                 Recipe Catalog
@@ -139,8 +139,8 @@ export function CulinaryBoard() {
         </div>
 
         {/* COLUMN 2: THE BANANA LEAF & ROYAL PLATTER CENTERPIECE (5.5 / 12 Cols) */}
-        <div className="lg:col-span-8 xl:col-span-6 bg-[var(--paper)] p-4 sm:p-6 rounded-3xl border-2 border-[#dfd1b5] shadow-lg flex flex-col items-center">
-          <div className="w-full border-b border-[#dfd1b5] pb-3 mb-2 flex items-center justify-between">
+        <div className="lg:col-span-8 xl:col-span-6 bg-[var(--paper)] p-4 sm:p-6 rounded-3xl border-2 border-[var(--line-default)] shadow-lg flex flex-col items-center">
+          <div className="w-full border-b border-[var(--line-default)] pb-3 mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xl">🌿</span>
               <div>
@@ -153,7 +153,7 @@ export function CulinaryBoard() {
               </div>
             </div>
 
-            <span className="text-[11px] font-mono font-bold bg-[#f3ebd9] px-2.5 py-1 rounded-xl border border-[#dfd1b5] text-[var(--ink)]">
+            <span className="text-[11px] font-mono font-bold bg-[var(--bg-sunken)] px-2.5 py-1 rounded-xl border border-[var(--line-default)] text-[var(--ink)]">
               {(currentSession?.expectedAdults || 0) + (currentSession?.expectedChildren || 0) * 0.5} Pax
             </span>
           </div>

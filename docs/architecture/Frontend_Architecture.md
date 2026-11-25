@@ -1,12 +1,14 @@
 # Design System & UI Architecture: Artisanal Chef Experience
 
+> **This is the canonical design system for CHEF-OS.** PRD §7 is a summary of this document. The folder layout lives in [PRD §16](../prd/PRD.md#16-project-folder--repository-structure).
+
 ## 1. Design References & Inspiration Catalog
 
 > **Reference Repository & Notes**  
 > * **Personal Design Collection (Google Doc):** [Websites Inspiration Collection](https://docs.google.com/document/d/1Y155FRNXNQYm4m2hWcJoj9-irCqnK9RU-hzT8orccG0/edit?tab=t.ke1v0kqht6an)  
 > * **Primary UI / Interaction Benchmark:** [Roll Call — Shawarma Bar](https://genuine-maamoul-a94c46.netlify.app/)  
 > * **Component Primitives Library:** [21st.dev](https://21st.dev) *(API Key configured in `.env` for direct CLI/component installation)*  
-> * **Key Font Providers:** [Fontshare](https://www.fontshare.com/) (Clash Display, Cabinet Grotesk) & [Google Fonts](https://fonts.google.com/) (Instrument Serif, JetBrains Mono)
+> * **Fonts (v3):** [Google Fonts](https://fonts.google.com/) via `next/font`: Fraunces (display), Hanken Grotesk (interface), JetBrains Mono (quantities)
 
 ---
 
@@ -25,94 +27,94 @@
 
 ## 3. Core Design Tokens & CSS Architecture
 
-### 3.1 CSS Variables & Palette Tokens
+> **Design system v3, "basil, marigold and kumkum on ivory".** Colours come from the work itself: kitchen herbs, wedding garlands and vermilion. It replaces the earlier cream-and-copper parchment palette and its Clash Display / Cabinet Grotesk fonts. Section 2 above is kept as inspiration history. The source of truth for every value below is `src/app/globals.css`; `tailwind.config.ts` exposes the same tokens as utility classes.
+
+**Rules of use**
+
+1. Components read **semantic** tokens (`--bg-*`, `--text-*`, `--line-*`, `--brand-*`, `--accent-*`, `--signal-*`, `--status-*`). They never hard-code a hex value.
+2. The legacy names (`--ink`, `--paper`, `--color-vacant`, and so on) are aliases of the new tokens so screens not yet migrated keep working. Do not use them in new code.
+3. Status is always **colour plus shape**: leaf-green circle (vacant), marigold diamond (in talks), kumkum seal (finalized), grey square (completed or cancelled).
+
+### 3.1 Colour hierarchy
+
+Three tiers, so no single colour carries the whole interface:
+
+| Tier | Colour | Tokens | Used for |
+|---|---|---|---|
+| **1. Primary** | Basil green | `--brand` `#1e4d3b`, `--brand-strong` `#153a2b`, `--brand-soft` `#dbe9d9`, `--brand-mid` `#b4d2b7` | Actions, selection, structure, focus ring |
+| **2. Accent** | Marigold | `--accent` `#e3a008`, `--accent-strong` `#c98a06`, `--accent-soft` `#fbefc8`, `--accent-ink` `#6e4700` | Today, brand mark, highlights, tentative (in talks) |
+| **3. Signal** | Kumkum red | `--signal` `#b3261e`, `--signal-soft` `#f9e1dc`, `--signal-ink` `#7c1913` | Finalized bookings, alerts, destructive actions |
+
+| Role | Token | Value | Use |
+|---|---|---|---|
+| Surface | `--bg-canvas` | `#f4eedf` | Page background (warm ivory) |
+| | `--bg-surface` / `--bg-raised` | `#fffcf4` / `#ffffff` | Cards and panels / popovers, inputs, calendar days |
+| | `--bg-sunken` | `#ebe2cc` | Wells, weekend columns, segmented-control tracks |
+| Line | `--line-subtle` / `--line-default` / `--line-strong` | `#e8dfc8` / `#d8cba9` / `#b3a27a` | Dividers / card and input borders / hover borders |
+| Calendar frame | `--frame` / `--on-frame` / `--grid-line` | `#173626` / `#f3ecd9` / `#c4b58c` | The month board's own 2px frame, weekday band and cell lines. Deliberately different from card borders |
+| Text | `--text-strong` / `--text-default` | `#1b2a22` / `#2b3a31` | Headings / body |
+| | `--text-muted` / `--text-faint` | `#586453` / `#8d9684` | Secondary (6:1 on surface) / decorative only |
+| Dark surface | `--ink` / `--ink-soft` | `#17291f` / `#23392d` | Header and dark panels |
+| Status: vacant | `--status-vacant` / `-soft` / `-ink` | `#2f8a4e` / `#e3f1dc` / `#1b5a32` | Solid, soft fill, text |
+| Status: in talks | `--status-talks` / `-soft` / `-ink` | `#c98a06` / `#fbefc8` / `#6e4700` | Same family as the accent |
+| Status: finalized | `--status-booked` / `-soft` / `-ink` | `#b3261e` / `#f9e1dc` / `#7c1913` | Same family as the signal |
+| Status: done | `--status-done` / `-soft` | `#7a7566` / `#ece7da` | Completed and cancelled |
+
+### 3.2 Type, radius, elevation, spacing, motion
+
+| Group | Tokens |
+|---|---|
+| **Typography** | `--font-display`: **Fraunces** (soft high-contrast serif, optical sizing) for headings, month titles, names. `--font-sans`: **Hanken Grotesk** for all interface text, with `tabular-nums` for dates and counts. `--font-mono`: JetBrains Mono for quantities. Loaded with `next/font/google` in `src/app/layout.tsx`; no external CSS imports. |
+| **Radius** | `--radius-xs` 4, `--radius-sm` 8 (inputs, buttons), `--radius-md` 12 (cards), `--radius-lg` 16 (panels), `--radius-xl` 24 (hero containers) |
+| **Elevation** | `--shadow-1` (resting), `--shadow-2` (cards), `--shadow-3` (popovers, floating bars). Warm-tinted, two layers each |
+| **Spacing** | `--space-1` 4px, then 8, 12, 16, 24, 32, 48 |
+| **Motion** | `--ease-out`, `--dur-fast` 120ms, `--dur-base` 200ms. Components animate with Framer Motion; `MotionConfig reducedMotion="user"` is set app-wide and a global CSS rule also disables CSS animations under Reduce Motion |
+
+### 3.3 Buttons (`.kbtn`)
+
+One refined button system. Variants only set `--btn-bg`, `--btn-bg-hover`, `--btn-text` and `--btn-border`. Hover colours are derived from the variant colour with `color-mix`, never hard-coded.
 
 ```css
-/* app/globals.css */
-@layer base {
-  :root {
-    /* Palette Tokens */
-    --ink: #1d2a1f;            /* Deep forest slate black */
-    --ink-muted: #5d6b55;      /* Herbal muted gray-green */
-    --paper: #fffdf6;          /* Clean cream parchment */
-    --paper-dark: #f6efe0;     /* Warm table linen base */
-    --paper-stripe: #efe2c6;   /* Subtle striped awning tone */
-    
-    /* Semantic Status Accents */
-    --color-vacant: #1f6b45;   /* Rich basil green (Calendar Vacant) */
-    --color-talks: #f2b134;    /* Saffron golden yellow (In Talks) */
-    --color-booked: #d83a2b;   /* Paprika crimson red (Finalized) */
-    --color-copper: #c97a3e;   /* Burnished tandoor copper */
-
-    /* Dietary Classification Accents */
-    --color-diet-veg: #1f6b45;     /* Pure Vegetarian (Green dot) */
-    --color-diet-nonveg: #d83a2b;  /* Non-Vegetarian (Red triangle) */
-    --color-diet-jain: #f2b134;    /* Jain - No Root Veg/Garlic (Amber leaf) */
-  }
-
-  body {
-    background-color: var(--paper-dark);
-    color: var(--ink);
-    background-image: repeating-linear-gradient(
-      90deg,
-      #f7f0e1 0px,
-      #f7f0e1 56px,
-      #efe2c6 56px,
-      #efe2c6 112px
-    );
-  }
-
-  /* Awning Scallop Header Border */
-  .awning-header {
-    background: radial-gradient(circle at 28px 0, var(--color-vacant) 26px, transparent 27px) 0 0 / 56px 22px repeat-x;
-  }
-}
+.kbtn { min-height: 48px; border-radius: var(--radius-sm); background: var(--btn-bg); color: var(--btn-text); }
+.kbtn:hover:not(:disabled)  { background: var(--btn-bg-hover); transform: translateY(-1px); }
+.kbtn:active:not(:disabled) { transform: none; box-shadow: inset 0 2px 4px rgb(0 0 0 / .22); }
+/* Variants: default (basil), .kbtn-vacant (leaf), .kbtn-booked (kumkum), .kbtn-saffron (marigold), .kbtn-cream (secondary), .kbtn-copper */
 ```
 
-### 3.2 The 3D Tactile Mechanical Button System (`.kbtn`)
+**Touch targets:** every tappable element is at least 48 x 48 px.
 
-```css
-/* Tactile 3D Buttons with Physical Press Depth */
-.kbtn {
-  --btn-face: #1d2a1f;
-  --btn-shadow: #0a110b;
-  --btn-text: #ffffff;
-  
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 24px;
-  border-radius: 16px;
-  font-family: 'Clash Display', sans-serif;
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--btn-text);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--btn-face) 85%, #fff), var(--btn-face) 50%, color-mix(in srgb, var(--btn-face) 85%, #000));
-  box-shadow: 0 7px 0 var(--btn-shadow), 0 14px 22px rgba(29, 42, 31, 0.25);
-  transition: transform 0.12s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.12s ease;
-  user-select: none;
-  cursor: pointer;
-}
+### 3.4 Calendar: "the booking book"
 
-.kbtn:hover {
-  transform: translateY(2px);
-  box-shadow: 0 5px 0 var(--btn-shadow), 0 10px 16px rgba(29, 42, 31, 0.25);
-}
+The calendar is the product's centrepiece, so it is built from physical objects, in the language of the Roll Call benchmark (striped canopy, paper tickets, handwritten notes, stamps), not from a bordered grid.
 
-.kbtn:active {
-  transform: translateY(7px);
-  box-shadow: 0 0 0 var(--btn-shadow), 0 4px 8px rgba(29, 42, 31, 0.2);
-}
+| Object | What it is | Where |
+|---|---|---|
+| **Canopy valance** | A striped basil band with a scalloped edge and italic weekday names (weekends in marigold). It replaces a frame or border. | Top of the month board |
+| **Paper cells** | Plain white cells with serif numerals. Only a booking, a selection or the Vacant filter ever colours a cell. Other-month and past days have no fill, no tint and no hover, only a faint number | Month board |
+| **Event sticker** | One round logo on a booking's first day only (the stretch carries the rest). The ticket shows the event's full image uncropped at the top | Month board, ticket |
+| **Scrollbars** | The page uses one thin, soft scrollbar. The side panel and sheet scroll with no visible bar and a bottom fade that hints at more | Whole page |
+| **Booking stretch** | Days of one booking have no divider lines between them and carry the event's logo as a light (26%) image behind the whole stretch, right-aligned so the name stays clear. Highlighting a booking rings the whole stretch once, never each day. The strip sits below the name. Logos fill their round or square holders edge to edge | Month board |
+| **Strip and name** | A booking across days is a slim washi strip (torn ends where it starts and finishes) that only says "same booking, continuing". The name is large text beneath it, scaled to the span (17px for one day, 20px for two, 24px for three or more), with host on the left and guest count on the right of the span, so every day of the booking is used. Finalized is kumkum, in talks is marigold | Month board |
+| **Sticker** | A round event-type sticker on every booked day (gem wedding, cake celebration, music note sangeet, flower ceremony, party popper reception, chef hat catering). Icons follow the booking name: thali for weddings, cake for celebrations and parties, temple for festivals and pujas, music note for sangeet, flower for ceremonies, chef hat otherwise (first match wins; `event-visuals.tsx`). The thali and temple are drawn in `brand-icons.tsx`, the rest are Lucide. Custom artwork goes in `public/images/` (see its README): a file with the expected name replaces the drawing automatically, via `src/components/ui/asset-image.tsx`. An **icon key** explains them (always beside the Schedule on wide screens, a button elsewhere) | Month board |
+| **Pen circle** | The selected day is circled in pen; the ring draws itself | Month board |
+| **Today** | A marigold disc with a handwritten "today" note | Month board |
+| **Margin note** | A handwritten kumkum hint ("tap a day to open it") shown only while nothing is selected | Above the board |
+| **Order ticket** | The selected day's details: a rubber status stamp with "Booking #001" to its right, dashed dividers, a torn bottom edge. It prints in from the top | Side panel or phone sheet |
+| **Order rail** | The Schedule: selectable ticket rows grouped by month. Only the month of the next booking starts open, the rest fold to a count and the first names | Schedule view |
+| **Search spotlight** | Typing in the search box highlights matching bookings' dates (marigold), dims the rest, lists matches as chips and Enter jumps to the first upcoming match. Nothing is hidden on the board. The Schedule filters and highlights the matched text | Month board |
 
-/* Status Variants */
-.kbtn-vacant  { --btn-face: #1f6b45; --btn-shadow: #0f3d26; }
-.kbtn-booked  { --btn-face: #d83a2b; --btn-shadow: #8f2116; }
-.kbtn-saffron { --btn-face: #e59b1a; --btn-shadow: #996205; --btn-text: #1d2a1f; }
-.kbtn-cream   { --btn-face: #fffdf6; --btn-shadow: #d6c8a6; --btn-text: #1d2a1f; }
-```
+**Rules**
+
+- **The ticket appears only when a day is selected.** It closes with the ✕, with Esc, or by tapping the open day again. Nothing is reserved for it otherwise, so the board uses the full width.
+- **Ticket content:**
+  - *Vacant day or range:* free-window context and a major **Start intake** button that hands the dates to the intake form.
+  - *Booked day:* the booking with two major buttons, **Directions** (Google Maps to the venue) and **Intake** (expands host, phone, alternate phone, languages, service), plus Call host, WhatsApp, Menu planner and Route pass. Every action is a real bordered or filled button (never a text link), and Directions and WhatsApp carry the Google Maps pin and WhatsApp logo (`brand-icons.tsx`).
+- **Wide screens (1280px and up):** the ticket slides in beside the board. **Phones and tablets:** it is a bottom sheet that starts compact.
+- **Selecting dates:** tap one day, then the last day. Tapping an earlier day moves the start there. Arrow keys move between days and across months, and only one day is a tab stop.
+- **Title line:** the month in large serif with the year in kumkum italic, then one sentence that talks ("26 days open, 2 bookings in December. Next up: Verma & Sharma Royal Wedding, in 19 days") with a link that jumps to that booking.
+- **Month and year picker:** the month title opens a 3 x 4 month grid with a year field and booking counts per month. Page Up and Page Down change month, with Shift they change year.
+- **Schedule rows** are separable by status at a glance (finalized: solid kumkum stripe, tinted border, red date tile; in talks: hatched marigold stripe, dashed border; done: grey). Each row shows guests, venue and host in the middle, a status pill with a countdown, and quick Directions, Call and WhatsApp buttons. Intake and venue answers use 18px text, questions in kumkum and answers in dark ink. **Show on calendar** jumps to the booking's month, scrolls its first day into view, opens its ticket and rings every day of it in marigold for a few seconds. Tapping a row (or its arrow) expands it in place with intake details, venue and actions including **Show on calendar**. On wide screens the Schedule's side column is always filled: Coming up, Status colours and the icon key. A folded month lists its bookings as chips in their status colours.
+- **Motion** is used for things the user caused: the ticket printing in, the pen circle drawing, the month sliding, months folding, the ticket printing in. All of it follows Reduce Motion.
 
 ---
 
@@ -147,7 +149,7 @@
 
 ### 4.2 Feature 2: Customer Intake "Banquet Guestbook Ledger"
 * **Visual Style:** Styled as an open parchment banquet register with double-paged layout on desktop and bottom-sheet ledger on mobile.
-* **Voice-Fill Mic:** Large copper-ringed microphone button with real-time audio waveform ripple animation that auto-fills fields via Whisper API.
+* **Voice-Fill Mic:** Large copper-ringed microphone button with real-time audio waveform ripple animation that auto-fills fields via AI4Bharat IndicConformer speech-to-text and Gemini entity extraction (Backend §6). The chef reviews the filled fields before saving.
 
 ### 4.3 Feature 3: Interactive Multi-Date Culinary Board
 * **Visual Style:** Central wooden preparation board flanked by brass serving vessels.
@@ -177,30 +179,18 @@ Using the API key in `.env` (`21st_sk_...`), we incorporate verified production 
 
 ## 6. Implementation File Structure
 
-```text
-e:/Chef/
-├── app/
-│   ├── layout.tsx                # Font declarations (Clash Display, Instrument Serif, Cabinet)
-│   ├── globals.css               # Awning borders, .kbtn 3D styles, paper noise filters
-│   ├── page.tsx                  # Landing / Chef Dashboard entry
-│   ├── calendar/page.tsx         # The Interactive Chef Availability Pegboard
-│   ├── intake/page.tsx           # The Banquet Guestbook Intake Ledger
-│   └── planner/[eventId]/
-│       └── page.tsx              # Interactive Culinary Board + Live KOT Receipt Slip
-├── components/
-│   ├── ui/
-│   │   ├── button-3d.tsx         # Reusable .kbtn tactile mechanical button
-│   │   ├── paper-ticket.tsx      # Jagged receipt KOT container
-│   │   ├── awning-header.tsx     # Repeating restaurant canopy border
-│   │   └── audio-chime.ts        # Sound effects for button clicks and dispatches
-│   ├── calendar/
-│   │   ├── calendar-grid.tsx     # Monthly view with Vacant/In Talks/Finalized chips
-│   │   └── date-range-lasso.tsx  # Multi-date selection visualizer
-│   └── planner/
-│       ├── culinary-board.tsx    # Central food plating interactive workspace
-│       └── session-tabs.tsx      # Breakfast / Lunch / Dinner date switcher
-```
+The canonical repository layout, naming rules and the mapping from today's files are in **[PRD §16](../prd/PRD.md#16-project-folder--repository-structure)**. Frontend summary:
 
+| Path | Contents |
+|---|---|
+| `src/app/(marketing)/` | Public booking landing at `/` (no login) |
+| `src/app/(console)/` | Signed-in chef console: `dashboard`, `calendar`, `intake`, `planner/[eventId]`, `travel/[eventId]` |
+| `src/components/ui/` | Design-system primitives (`button-3d.tsx`, `paper-ticket.tsx`, `awning-header.tsx`) |
+| `src/components/<feature>/` | `booking`, `calendar`, `intake`, `planner`, `travel` |
+| `src/services/` | Pure logic shared with the server (ingredient calculator, calendar availability) |
+| `src/stores/` | Zustand UI state only (`calendar-store.ts`, `planner-store.ts`, `offline-queue-store.ts`) |
+
+Files are `kebab-case`; exported components are `PascalCase` (`calendar-grid.tsx` → `export function CalendarGrid`).
 
 ---
 
@@ -216,7 +206,7 @@ The CHEF-OS frontend architecture is organized into four strictly segregated arc
 │   [ 1. PRESENTATION & INTERACTION TIER ]                                        │
 │   • Artisanal 3D Tactile Components (.kbtn mechanical buttons, paper slips)     │
 │   • Awning canopy headers, thali platers, parchment ledgers, acoustic audio     │
-│   • Low-literacy visual badges, 56px touch steppers, screen wake lock guard     │
+│   • Low-literacy visual badges, 64px touch steppers, screen wake lock guard     │
 │                                      │                                          │
 │                                      ▼                                          │
 │   [ 2. CLIENT STATE & OFFLINE TIER ]                                            │
@@ -245,9 +235,10 @@ The CHEF-OS frontend architecture is organized into four strictly segregated arc
 
 | Route Path | Rendering Strategy | Dynamic Parameters | Access Guard | Primary UI Components | Purpose & Kitchen Role |
 |---|---|---|---|---|---|
-| `/login` | Static / Client | None | Public | `PhoneOtpForm`, `3d-button` | Instant SMS/WhatsApp OTP login without email requirement. |
-| `/` | SSR + Client | None | Authenticated | `DashboardHeader`, `UrgentAlertCard`, `MiniCalendar` | Overview of today's events, urgent 48h travel alerts, quick vacancy view. |
-| `/calendar` | Client-Side Hydrated | `?month=YYYY-MM` | Authenticated | `AvailabilityGrid`, `DateRangeLasso`, `CollisionAlertModal` | Feature 1: Tactile brass pegboard with Vacant/In Talks/Finalized dates. |
+| `/` | SSR + Client | None | Public | `BananaLeafHero`, `WeddingEstimator`, `InquiryForm` | Customer booking landing. Inquiries go through a rate-limited Server Action and land as `in_talks`; the visitor stays on this page. |
+| `/login` | Static / Client | None | Public | `PhoneOtpForm`, `Button3D` | Instant SMS/WhatsApp OTP login without email requirement. |
+| `/dashboard` | SSR + Client | None | Authenticated | `DashboardHeader`, `UrgentAlertCard`, `MiniCalendar` | Overview of today's events, urgent 48h travel alerts, quick vacancy view. |
+| `/calendar` | Client-Side Hydrated | `?month=YYYY-MM&chef=UUID` | Authenticated | `AvailabilityGrid`, `EventPopover`, `AgendaList`, `CollisionAlert` | Feature 1: Vacant / In Talks / Finalized dates per chef. Ranges overlapping a finalized event cannot be sent to intake. |
 | `/intake` | SSR + Client | `?start=&end=` | Authenticated | `LedgerForm`, `VoiceMicButton`, `LandmarkSuggest` | Feature 2: Banquet guestbook intake ledger with vernacular voice-fill. |
 | `/planner/[eventId]` | SSR + Streaming | `eventId: UUID` | Authenticated | `CulinaryBoard`, `SessionTabs`, `LiveKotTicket`, `DishSearchPalette` | Feature 3 & 4: Multi-date dish plating stage & real-time KOT receipt with WhatsApp dispatch. |
 | `/travel/[eventId]` | SSR + Static Cache | `eventId: UUID` | Authenticated | `HighwayCorridorCard`, `NavigationLauncher`, `MapPreview` | Feature 5: 48-Hour Macro Highway Pass highlighting bypass towns and 1-tap Google Maps. |
@@ -259,22 +250,26 @@ The CHEF-OS frontend architecture is organized into four strictly segregated arc
 ```typescript
 // src/stores/calendar-store.ts
 import { create } from 'zustand';
+import type { CalendarDayState } from '@/types/catering'; // 'vacant' | 'in_talks' | 'finalized' | 'completed' | 'cancelled'
 
+type CalendarFilter = 'all' | CalendarDayState;
+
+// UI state only — events themselves come from the server, never from this store.
 export interface CalendarState {
   currentMonth: Date;
   selectedRange: { start: string | null; end: string | null };
-  activeFilter: 'ALL' | 'VACANT' | 'IN_TALKS' | 'FINALIZED';
+  activeFilter: CalendarFilter;
   hoveredDate: string | null;
   setSelectedRange: (range: { start: string | null; end: string | null }) => void;
   setCurrentMonth: (month: Date) => void;
-  setActiveFilter: (filter: 'ALL' | 'VACANT' | 'IN_TALKS' | 'FINALIZED') => void;
+  setActiveFilter: (filter: CalendarFilter) => void;
   setHoveredDate: (date: string | null) => void;
 }
 
 export const useCalendarStore = create<CalendarState>((set) => ({
   currentMonth: new Date(),
   selectedRange: { start: null, end: null },
-  activeFilter: 'ALL',
+  activeFilter: 'all',
   hoveredDate: null,
   setSelectedRange: (selectedRange) => set({ selectedRange }),
   setCurrentMonth: (currentMonth) => set({ currentMonth }),
@@ -328,63 +323,62 @@ export const usePlannerStore = create<PlannerState>((set) => ({
 All user mutations flow through Next.js 15 Server Actions, utilizing React 19's `useActionState` and `useOptimistic` for instant visual feedback on slow mobile networks.
 
 ```tsx
-// src/components/planner/live-kot-ticket.tsx
+// src/components/planner/live-kot.tsx
 'use client';
 
-import React, { useActionState, useOptimistic, useTransition } from 'react';
-import { calculateAndDispatchCustomerWhatsApp } from '@/server/actions/ingredient-actions';
-import { playKitchenChime } from '@/lib/sound';
+import { useActionState } from 'react';
+import { calculateAndDispatchIngredients, type DispatchResult } from '@/server/actions/ingredient-actions';
+import { calculateEventIngredients } from '@/services/ingredient-calculator';
+import { soundEngine } from '@/lib/sound';
+import { Button3D } from '@/components/ui/button-3d';
+import type { CateringEvent, Dish, Ingredient } from '@/types/catering';
 
-interface LiveKotTicketProps {
-  eventId: string;
-  totalDishCount: number;
-  initialCalculatedWeightKg: number;
+interface LiveKotProps {
+  event: CateringEvent;
+  dishes: Dish[];
+  ingredients: Ingredient[];
 }
 
-export function LiveKotTicket({ eventId, totalDishCount, initialCalculatedWeightKg }: LiveKotTicketProps) {
-  const [isPending, startTransition] = useTransition();
-  const [state, formAction] = useActionState(async (_prevState: any, formData: FormData) => {
-    const targetEventId = formData.get('eventId') as string;
-    const res = await calculateAndDispatchCustomerWhatsApp(targetEventId);
-    if (res.success) {
-      playKitchenChime(); // Auditory confirmation
-    }
-    return res;
-  }, { success: false });
+const initialState: DispatchResult = { success: false, aggregatedItemCount: 0 };
 
-  const [optimisticWeight, setOptimisticWeight] = useOptimistic(
-    initialCalculatedWeightKg,
-    (current, update: number) => current + update
+export function LiveKot({ event, dishes, ingredients }: LiveKotProps) {
+  // Same pure function the Server Action uses, so the preview matches what the customer receives
+  const items = calculateEventIngredients(event, dishes, ingredients);
+  const totalKg = items.filter((i) => i.unit === 'kg').reduce((sum, i) => sum + i.rawExactQuantity, 0);
+
+  const [state, dispatchAction, isPending] = useActionState(
+    async (_prev: DispatchResult): Promise<DispatchResult> => {
+      const result = await calculateAndDispatchIngredients(event.id);
+      if (result.success) soundEngine.playBrassChime();
+      return result;
+    },
+    initialState,
   );
 
   return (
-    <div className="paper-ticket relative p-6 bg-[var(--paper)] text-[var(--ink)] shadow-2xl rounded-sm">
+    <div className="paper-ticket relative p-6 text-[var(--ink)] rounded-2xl">
       <div className="border-b-2 border-dashed border-[var(--ink-muted)] pb-4 mb-4">
-        <h3 className="font-serif italic text-xl text-[var(--ink)]">Kitchen Order Ticket</h3>
-        <p className="font-sans text-xs text-[var(--ink-muted)] uppercase tracking-wider">Live Ingredient Estimation</p>
+        <h3 className="font-serif italic text-xl">Kitchen Order Ticket</h3>
+        <p className="text-xs text-[var(--ink-muted)] uppercase tracking-wider">Live Ingredient Estimation</p>
       </div>
 
       <div className="flex justify-between items-baseline mb-6 font-mono">
-        <span className="text-sm">Total Dispatched Weight:</span>
-        <span className="text-2xl font-bold text-[var(--color-copper)]">{optimisticWeight.toFixed(1)} kg</span>
+        <span className="text-sm">Total raw weight (kg items):</span>
+        <span className="text-2xl font-bold text-[var(--color-copper)]">{totalKg.toFixed(1)} kg</span>
       </div>
 
-      <form action={formAction}>
-        <input type="hidden" name="eventId" value={eventId} />
-        <button
-          type="submit"
-          disabled={isPending || totalDishCount === 0}
-          className="kbtn kbtn-vacant w-full"
-        >
-          {isPending ? 'Calculating & Sending...' : 'Dispatch WhatsApp to Customer 💬'}
-        </button>
+      <form action={dispatchAction}>
+        <Button3D type="submit" variant="vacant" className="w-full" disabled={isPending || items.length === 0}>
+          {isPending ? 'Calculating & Sending…' : 'Dispatch WhatsApp to Customer 💬'}
+        </Button3D>
       </form>
 
       {state.success && (
         <p className="mt-3 text-xs text-[var(--color-vacant)] font-semibold text-center">
-          ✓ Dispatched to customer WhatsApp in under 3 seconds!
+          ✓ Sent to {event.customer.fullName}
         </p>
       )}
+      {state.error && <p className="mt-3 text-xs text-[var(--color-booked)] text-center">{state.error}</p>}
     </div>
   );
 }
@@ -397,8 +391,9 @@ export function LiveKotTicket({ eventId, totalDishCount, initialCalculatedWeight
 Operating an application inside a commercial catering kitchen requires strict ergonomic adaptations:
 
 1. **Grease & Water Resistance (Oversized Touch Targets):**
-   * Primary action buttons (`.kbtn`) are minimum $52\text{px}$ to $64\text{px}$ in height.
-   * Quantity increment/decrement buttons feature minimum $48\text{px} \times 48\text{px}$ bounding boxes with $12\text{px}$ outer spacing to prevent accidental mis-taps with wet hands.
+   * Primary action buttons (`.kbtn`) and quantity steppers are at least $64\text{px} \times 64\text{px}$.
+   * Every other tappable element (calendar day cells, chips, icon buttons, `.kbtn-sm`) is at least $48\text{px} \times 48\text{px}$, with $12\text{px}$ spacing to prevent mis-taps with wet hands.
+   * On phones the calendar sidebar collapses into a drawer so the month grid keeps the full screen width.
 2. **Auditory Confirmation Engine (Web Audio API):**
    * Visual feedback alone fails when the chef's eyes are focused on hot burners or cutting boards.
    * Sub-10ms acoustic thuds play when dropping dish tokens onto the plater.
@@ -407,8 +402,8 @@ Operating an application inside a commercial catering kitchen requires strict er
    * Kitchen chefs cannot touch their phones to unlock them while handling raw ingredients.
    * On `/planner` and `/calendar`, CHEF-OS automatically requests a `navigator.wakeLock.request('screen')` lock, maintaining screen illumination throughout cooking sessions.
 4. **Extreme Contrast Highlighting:**
-   * Text colors guarantee WCAG AAA contrast ($> 7:1$) against parchment backgrounds (`--ink: #1d2a1f` on `--paper: #fffdf6`).
-   * Semantic calendar statuses utilize distinct colors paired with shape and icon identifiers (Green Circle for Vacant, Amber Diamond for In Talks, Red Wax Seal for Booked) ensuring legibility under bright outdoor wedding canopies and for color-blind kitchen staff.
+   * Text colours meet WCAG AA or better against the surfaces (`--text-strong` `#1b2a22` on `--bg-surface` `#fffcf4` is about 15:1; `--text-muted` is about 6:1).
+   * Semantic calendar statuses utilize distinct colors paired with shape and icon identifiers (Leaf-green Circle for Vacant, Marigold Diamond for In Talks, Kumkum Seal for Finalized, Grey Square for Completed/Cancelled) ensuring legibility under bright outdoor wedding canopies and for color-blind kitchen staff.
 
 ## 12. Design References 
 https://21st.dev/@kedhareswer/components/dish-orbit-carousel 

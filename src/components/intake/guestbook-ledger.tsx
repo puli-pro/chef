@@ -1,29 +1,35 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useChefStore } from '@/stores/chef-store';
 import { Button3D } from '@/components/ui/button-3d';
 import { soundEngine } from '@/lib/sound';
-import { Mic, MicOff, Users, MapPin, Phone, Calendar, Check, Sparkles, Languages } from 'lucide-react';
+import { useChefStore, listDates } from '@/stores/chef-store';
+import { AlertTriangle, Mic, Users, MapPin, Phone, Calendar, Check, Sparkles, Languages } from 'lucide-react';
+
+const MIN_GUESTS = 10;
+const MAX_GUESTS = 50000;
+const MAX_EVENT_DAYS = 7;
+
+function todayIso(): string {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
 
 export function GuestbookLedger() {
-  const { selectedDateRange, createEventFromIntake } = useChefStore();
+  const { selectedDateRange, createEventFromIntake, checkDateCollision } = useChefStore();
 
   const [fullName, setFullName] = useState('Anil & Sunita Singhania');
-  // Phone stored without country code prefix; displayed with +91 inline
+  // Phones stored as 10 digits without the country code; +91 is shown inline and added on save
   const [phoneRaw, setPhoneRaw] = useState('9811223344');
-  const [altPhoneRaw, setAltPhoneRaw] = useState('9811223355');
-  // Derived full number for submission
-  const phoneNumber   = `+91${phoneRaw}`;
-  const alternatePhone = `+91${altPhoneRaw}`;
+  const [altPhoneRaw, setAltPhoneRaw] = useState('');
   const [startDate, setStartDate] = useState(selectedDateRange.start || '2026-12-22');
   const [endDate, setEndDate] = useState(selectedDateRange.end || '2026-12-24');
   const [dateError, setDateError] = useState<string | null>(null);
   const [guestCount, setGuestCount] = useState(500);
   const [venueAddress, setVenueAddress] = useState('Radisson Blu Grand Ballroom, Airport Expressway, New Delhi');
   const [venueLandmark, setVenueLandmark] = useState('Near Aerocity Metro Pillar 42');
-  // Default: English + Telugu
-  const [selectedLangs, setSelectedLangs] = useState<string[]>(['en', 'te']);
+  // Default: Telugu + English (the first language is used for the WhatsApp grocery list)
+  const [selectedLangs, setSelectedLangs] = useState<string[]>(['te', 'en']);
   const [bookingPhase, setBookingPhase] = useState<'in_talks' | 'finalized'>('in_talks');
 
   const [isListening, setIsListening] = useState(false);
@@ -69,36 +75,61 @@ export function GuestbookLedger() {
     }, 2200);
   };
 
+  // Live double-booking check: shown while the chef fills the form, enforced again on submit
+  const collision = startDate && endDate && endDate >= startDate ? checkDateCollision(startDate, endDate) : null;
+
+  const validate = (): string | null => {
+    if (fullName.trim().length < 2) return 'Enter the customer or family name (at least 2 characters).';
+    if (!/^[6-9]\d{9}$/.test(phoneRaw)) return 'Primary WhatsApp number must be a valid 10-digit Indian mobile number.';
+    if (altPhoneRaw && !/^[6-9]\d{9}$/.test(altPhoneRaw)) return 'Alternate number must be 10 digits, or leave it empty.';
+    if (altPhoneRaw && altPhoneRaw === phoneRaw) return 'Alternate number must be different from the primary number.';
+    if (!startDate || !endDate) return 'Choose both a start and an end date.';
+    if (startDate < todayIso()) return 'Start date cannot be in the past.';
+    if (endDate < startDate) return 'End date cannot be before the start date.';
+    if (listDates(startDate, endDate).length > MAX_EVENT_DAYS) return `Events can be at most ${MAX_EVENT_DAYS} days long.`;
+    if (!Number.isInteger(guestCount) || guestCount < MIN_GUESTS || guestCount > MAX_GUESTS)
+      return `Headcount must be a whole number between ${MIN_GUESTS} and ${MAX_GUESTS.toLocaleString('en-IN')}.`;
+    if (venueAddress.trim().length < 5) return 'Enter the full venue address.';
+    return null;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (endDate < startDate) {
-      setDateError('End date cannot be before the start date.');
+    const problem = validate();
+    if (problem) {
+      soundEngine.playThud();
+      setDateError(problem);
       return;
     }
-    setDateError(null);
-    soundEngine.playBrassChime();
 
-    createEventFromIntake({
+    const result = createEventFromIntake({
       eventName: `${fullName.split('&')[0].trim()} Wedding & Banquet`,
       customerId: `cust-${Date.now()}`,
       customer: {
         id: `cust-${Date.now()}`,
-        fullName,
-        phoneNumber,
-        alternatePhone,
+        fullName: fullName.trim(),
+        phoneNumber: `+91${phoneRaw}`,
+        alternatePhone: altPhoneRaw ? `+91${altPhoneRaw}` : undefined,
         preferredLanguages: selectedLangs,
       },
       startDate,
       endDate,
       bookingPhase,
       totalGuestCount: guestCount,
-      venueAddress,
-      venueLandmark,
-      macroRouteCorridor: 'Mumbai-Pune Expressway corridor via Lonavala Bypass',
-      bypassTown: 'Lonavala East Bypass',
+      venueAddress: venueAddress.trim(),
+      venueLandmark: venueLandmark.trim(),
+      // Route corridor is computed from the venue by the 48h route engine — never hard-coded here
       serviceMode: 'buffet_self_service',
       safetyBufferPercentage: 0.05,
     });
+
+    if (!result.ok) {
+      soundEngine.playThud();
+      setDateError(`Date is already booked for ${result.conflict.eventName} (${result.conflict.startDate} to ${result.conflict.endDate}).`);
+      return;
+    }
+    setDateError(null);
+    soundEngine.playBrassChime();
   };
 
   return (
@@ -204,6 +235,30 @@ export function GuestbookLedger() {
           </div>
         </div>
 
+        {/* Alternate contact (optional) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label htmlFor="alt-phone" className="block text-xs font-black uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+              Alternate Mobile (optional)
+            </label>
+            <div className="flex items-stretch border-2 border-[#dfd1b5] focus-within:border-[var(--color-copper)] rounded-xl overflow-hidden">
+              <span className="flex items-center gap-1 px-3 bg-[#ede3cf] text-[var(--ink)] font-black text-sm border-r border-[#dfd1b5] select-none whitespace-nowrap">
+                🇮🇳 +91
+              </span>
+              <input
+                id="alt-phone"
+                type="tel"
+                inputMode="numeric"
+                value={altPhoneRaw}
+                onChange={(e) => setAltPhoneRaw(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                maxLength={10}
+                className="flex-1 min-w-0 bg-[#fcfaf5] px-3 py-3 font-mono font-bold text-[var(--ink)] outline-none text-base"
+                placeholder="e.g. host's brother"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Date Range & Headcount */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
@@ -214,6 +269,7 @@ export function GuestbookLedger() {
             <input
               type="date"
               required
+              min={todayIso()}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-4 py-3 font-mono font-bold text-[var(--ink)] outline-none"
@@ -228,6 +284,7 @@ export function GuestbookLedger() {
             <input
               type="date"
               required
+              min={startDate || todayIso()}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] rounded-xl px-4 py-3 font-mono font-bold text-[var(--ink)] outline-none"
@@ -242,7 +299,8 @@ export function GuestbookLedger() {
             <div className="flex items-center">
               <button
                 type="button"
-                onClick={() => setGuestCount(Math.max(50, guestCount - 50))}
+                aria-label="Decrease headcount"
+                onClick={() => setGuestCount(Math.max(MIN_GUESTS, guestCount - 50))}
                 className="w-12 h-12 rounded-l-xl bg-[#ede3cf] hover:bg-[#dfd1b5] font-black text-lg text-[var(--ink)] border-2 border-r-0 border-[#dfd1b5]"
               >
                 -
@@ -250,13 +308,18 @@ export function GuestbookLedger() {
               <input
                 type="number"
                 required
+                min={MIN_GUESTS}
+                max={MAX_GUESTS}
+                step={1}
+                inputMode="numeric"
                 value={guestCount}
-                onChange={(e) => setGuestCount(Number(e.target.value))}
+                onChange={(e) => setGuestCount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                 className="w-full bg-[#fcfaf5] border-2 border-[#dfd1b5] focus:border-[var(--color-copper)] py-3 text-center font-mono font-bold text-lg text-[var(--ink)] outline-none"
               />
               <button
                 type="button"
-                onClick={() => setGuestCount(guestCount + 50)}
+                aria-label="Increase headcount"
+                onClick={() => setGuestCount(Math.min(MAX_GUESTS, guestCount + 50))}
                 className="w-12 h-12 rounded-r-xl bg-[#ede3cf] hover:bg-[#dfd1b5] font-black text-lg text-[var(--ink)] border-2 border-l-0 border-[#dfd1b5]"
               >
                 +
@@ -300,7 +363,7 @@ export function GuestbookLedger() {
         <div>
           <label className="block text-xs font-black uppercase tracking-wider text-[var(--ink-muted)] mb-2 flex items-center gap-1.5">
             <Languages className="w-3.5 h-3.5 text-[var(--color-copper)]" />
-            Customer WhatsApp Languages (Ingredients will be translated into these)
+            Customer Languages (the first one chosen is used for the WhatsApp grocery list)
           </label>
           <div className="flex flex-wrap gap-2.5">
             {availableLangs.map((lang) => {
@@ -318,6 +381,9 @@ export function GuestbookLedger() {
                 >
                   {isSelected && <Check className="w-3.5 h-3.5" />}
                   <span>{lang.label}</span>
+                  {selectedLangs[0] === lang.code && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-white/25 uppercase tracking-wider">WhatsApp</span>
+                  )}
                 </button>
               );
             })}
@@ -364,11 +430,28 @@ export function GuestbookLedger() {
           </div>
         </div>
 
+        {/* Double-booking warning (live) and validation errors */}
+        {collision && (
+          <div role="alert" className="flex items-start gap-2 p-3.5 rounded-xl border-2 border-red-400 bg-red-50 text-red-900 text-sm font-semibold">
+            <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0" />
+            <span>
+              Date is already booked for <strong>{collision.eventName}</strong> ({collision.startDate} to {collision.endDate}). Choose different dates.
+            </span>
+          </div>
+        )}
+        {dateError && !collision && (
+          <div role="alert" className="flex items-start gap-2 p-3.5 rounded-xl border-2 border-orange-400 bg-orange-50 text-orange-900 text-sm font-semibold">
+            <AlertTriangle className="w-5 h-5 text-orange-500 flex-shrink-0" />
+            <span>{dateError}</span>
+          </div>
+        )}
+
         {/* Submit 3D Action */}
         <div className="pt-4 border-t border-[#dfd1b5]">
           <Button3D
             type="submit"
             variant="vacant"
+            disabled={!!collision}
             className="w-full text-base py-4"
           >
             <Sparkles className="w-5 h-5 mr-1" />
