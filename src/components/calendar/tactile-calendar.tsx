@@ -24,7 +24,7 @@ import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Layo
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const MAX_LANES = 2;            // tapes shown per week before "+N more"
-// Day-number row height is the CSS variable --day-row (44px, 68px from sm up so the event sticker never touches a booking name)
+// Day-number row height is the CSS variable --day-row (44px, 56px from sm up so the event sticker never touches a booking name)
 const LANE_PX = 96;             // height of one booking lane: a slim strip over a name that can wrap to two or three lines
 const ACTIVE: BookingPhase[] = ['in_talks', 'finalized'];
 
@@ -484,7 +484,7 @@ export function TactileCalendar() {
   );
 
   return (
-    <section aria-label="Chef calendar" onKeyDown={onSectionKey} className="relative">
+    <section aria-label="Chef calendar" onKeyDown={onSectionKey} className="relative xl:-mr-10">
       <div className="flex items-start">
         <div className="min-w-0 flex-1">
           {/* ── Title: big serif month, year in kumkum italic, then one line that talks ── */}
@@ -697,7 +697,7 @@ export function TactileCalendar() {
                     return (
                       <div
                         key={week[0].ds}
-                        className={`grid min-h-[88px] grid-cols-7 [--day-row:44px] sm:min-h-[124px] sm:[--day-row:68px] ${wi < weeks.length - 1 ? 'border-b border-[var(--grid-line)]' : ''}`}
+                        className={`grid min-h-[88px] grid-cols-7 [--day-row:44px] sm:min-h-[124px] sm:[--day-row:56px] ${wi < weeks.length - 1 ? 'border-b border-[var(--grid-line)]' : ''}`}
                         style={{ gridTemplateRows: `var(--day-row) repeat(${laneCount}, ${LANE_PX}px) minmax(0, 1fr)` }}
                       >
                         {week.map((cell, ci) => {
@@ -784,7 +784,7 @@ export function TactileCalendar() {
                               {/* Sticker: the event type, visible without clicking (wide cells) */}
                               {showBooking && startingHere && (
                                 <span aria-hidden className="absolute right-1.5 top-1.5 hidden rotate-[8deg] sm:block">
-                                  <span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_1px_3px_rgb(60_40_10/0.35)]">
+                                  <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_1px_3px_rgb(60_40_10/0.35)]">
                                     <EventGlyph name={startingHere.eventName} className="h-full w-full" />
                                   </span>
                                 </span>
@@ -825,7 +825,7 @@ export function TactileCalendar() {
                             <AssetIcon
                               name={eventKind(s.evt.eventName).asset}
                               fallback={null}
-                              className="absolute inset-y-2 right-2 h-[calc(100%-1rem)] w-auto max-w-[55%] object-contain object-right opacity-[0.26] mix-blend-multiply"
+                              className="absolute inset-y-2 right-2 h-[calc(100%-1rem)] w-auto max-w-[55%] object-contain object-right opacity-[0.45]"
                             />
                           </span>
                         ))}
@@ -855,7 +855,6 @@ export function TactileCalendar() {
                             >
                               <span className="flex min-w-0 pt-0.5">
                                 <span className={`inline-flex min-w-0 items-start gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-bold leading-[1.15] shadow-[var(--shadow-1)] ${spans >= 3 ? 'sm:text-[22px]' : spans === 2 ? 'sm:text-[19px]' : 'sm:text-[16px]'} ${nameMarker(phase)}`}>
-                                  <EventGlyph name={s.evt.eventName} className="mt-px hidden h-8 w-8 flex-shrink-0 rounded-sm bg-white sm:block" />
                                   <span className="line-clamp-3 min-w-0 break-words sm:line-clamp-2"><Mark text={s.evt.eventName} query={query} /></span>
                                 </span>
                               </span>
@@ -974,7 +973,7 @@ export function TactileCalendar() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="sticky top-28 flex-shrink-0 self-start overflow-hidden pb-4"
             >
-              <div className="scrollbar-none ml-4 max-h-[calc(100vh-8rem)] w-[376px] overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-36px),transparent)]">{view === 'schedule' ? <ScheduleSide events={events} today={today} onJump={showOnCalendar} /> : panel}</div>
+              <div className="scrollbar-none ml-3 max-h-[calc(100vh-8rem)] w-[376px] overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-36px),transparent)]">{view === 'schedule' ? <ScheduleSide events={events} today={today} onJump={showOnCalendar} /> : panel}</div>
             </motion.aside>
           )}
         </AnimatePresence>

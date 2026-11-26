@@ -12,9 +12,10 @@ so nothing breaks while you collect images.
 | `icons/` | `whatsapp.png` | WhatsApp buttons |
 | `icons/` | `thali.png` | Wedding events |
 | `icons/` | `temple.png` | Festival, puja, temple events |
-| `icons/` | `cake.png` | Celebration, party, anniversary events |
+| `icons/` | `cake.jpg` | Celebration, party, anniversary events |
 | `icons/` | `music.png` | Sangeet events |
-| `icons/` | `flower.png` | Ceremony events (haldi, mehndi) |
+| `icons/` | `house-ceremony.jpg` | Ceremony events (haldi, mehndi, griha pravesh) |
+| `icons/` | `baby-shower.jpg` | Baby shower, godh bharai, seemantham |
 | `icons/` | `chef-hat.png` | Any other catering event |
 | `food/` | any | Dish photos for the planner (name them after the dish, e.g. `paneer-tikka.webp`) |
 | `hero/` | any | Landing page and booking hero images |
@@ -29,8 +30,9 @@ so nothing breaks while you collect images.
 
 ## What is here now
 
-`icons/` holds app-ready 256 x 256 PNGs made from your downloads (backgrounds removed, square). The untouched originals are in `originals/`.
+`icons/` holds the app-ready images made from your downloads. The untouched originals are in `originals/`.
 
-- `cake.png` and `flower.png` are still missing, so those two use the built-in drawings.
+- Transparent 384 px PNGs: `thali`, `temple`, `music`, `chef-hat`, `google-maps`, `whatsapp`.
+- Square 512 px photos (JPG): `cake` (Anniversary), `house-ceremony` (kalash on rangoli), `baby-shower`.
+- The wedding image is a mangalsutra, cropped so both pendants are complete.
 - The chef hat (Pixta) and gramophone (Alamy) files are watermarked stock previews. Replace them with licensed or free-to-use images before launch.
-- The wedding image is a mangalsutra, which reads clearly as "marriage" at small sizes.

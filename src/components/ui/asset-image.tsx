@@ -11,9 +11,10 @@ export const ASSET_FILES = {
   whatsapp: '/images/icons/whatsapp.png',
   thali: '/images/icons/thali.png',
   temple: '/images/icons/temple.png',
-  cake: '/images/icons/cake.png',
+  cake: '/images/icons/cake.jpg',
   music: '/images/icons/music.png',
-  flower: '/images/icons/flower.png',
+  'house-ceremony': '/images/icons/house-ceremony.jpg',
+  'baby-shower': '/images/icons/baby-shower.jpg',
   'chef-hat': '/images/icons/chef-hat.png',
 } as const;
 
