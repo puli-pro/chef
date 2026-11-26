@@ -148,8 +148,36 @@ The calendar is the product's centrepiece, so it is built from physical objects,
 * **Multi-Date Selection:** Clicking and dragging across dates draws an organic animated fluid line connecting the dates.
 
 ### 4.2 Feature 2: Customer Intake "Banquet Guestbook Ledger"
-* **Visual Style:** Styled as an open parchment banquet register with double-paged layout on desktop and bottom-sheet ledger on mobile.
-* **Voice-Fill Mic:** Large copper-ringed microphone button with real-time audio waveform ripple animation that auto-fills fields via AI4Bharat IndicConformer speech-to-text and Gemini entity extraction (Backend §6). The chef reviews the filled fields before saving.
+The intake is a **cloth-bound banquet register**: the same ivory, basil, marigold and kumkum system as the calendar, with its own physical idea.
+
+| Object | What it is |
+|---|---|
+| **Register page** | One ruled page with a basil cloth binding and white stitching down the left edge. Five entries separated by dashed rules: The family, The occasion, Dates and guests, The venue, Languages and status. Each has a serif title and one plain sentence. |
+| **Occasion tiles** | Seven image tiles (wedding, celebration, festival, sangeet, ceremony, baby shower, other) using the calendar's logos. The choice sets the booking's name (family surname plus the occasion) and the logo it wears on the calendar. |
+| **Booking slip** | The calendar's order ticket, live: the occasion's full image (smaller on short screens, never hidden), rubber status stamp, "Booking #00N", name, dates, guests, venue, host, languages. It is sticky on wide screens and last on phones. |
+| **Pinned footer** | The availability message and the **Save booking** button stay visible under the slip. Messages: open (green), another inquiry in talks on those dates (marigold, allowed), finalized conflict (red, Save disabled), invalid dates. |
+| **Language tiles** | Large native-script names (हिन्दी, ગુજરાતી, తెలుగు, தமிழ், मराठी, English); the first one chosen carries a WhatsApp badge because it sets the grocery-list language. |
+| **Status stamps** | In talks (dashed marigold stamp) and Finalized (double kumkum stamp) as two large choices, matching the calendar's stamps. |
+
+**Layout:** the page uses the full width (it extends into the page gutters like the calendar). From 1280px the register is two balanced columns (Family and Venue on the left, Dates and Languages on the right) under a full-width row of seven occasion tiles, with Status across the bottom. Below that it is one column in natural order, and the slip comes last.
+
+**Scrolling:** the whole page scrolls normally. The booking slip is sticky beside the register on laptops and is sized to be seen whole (its image shrinks with screen height and gives way below 740px tall). The dotted stitching on the cloth binding is the place marker (`stitched-register.tsx`): the thread turns marigold down to the line you are reading, a bead sits on it, and the thread can be clicked or dragged to jump. The slip's caption ("Booking slip, filled as you write") sits above the slip, outside it.
+
+**Special controls**
+- **Guests slider** (`guest-slider.tsx`): a native range input, so touch, mouse and keyboard all work. The scale is logarithmic from 10 to 5,000 (fine control for small events, coarse for big ones) with steps of 5, 25, 50, 100 or 250 by size. The big number is editable (up to 50,000), there are stop buttons (100 to 5k) and step buttons. Arrow keys move by a sensible step.
+- **Venue address** (`venue-combobox.tsx`): live place search for anywhere in India, not a fixed list.
+  - *Search as you type:* after three letters and a 280ms pause the field asks `/api/places`, which asks the places provider (Photon, from OpenStreetMap, set by `PLACES_BASE_URL`). Late answers are dropped, matched words are highlighted, results with more of your words come first, and with an accurate position the nearest come first with a distance badge ("3.9 km"). Whatever is typed is always accepted as written.
+  - *Accurate current location:* the "Use my current location" button (also the first row of the list) listens for position fixes for up to 9 seconds, keeps the best one and stops once it is within 100 m, so a phone's GPS settles on a real spot. It then looks up the street address, fills the field and says "within about 20 m".
+  - *Rough locations are never passed off as exact:* a laptop without GPS reports kilometres (for example 50 km). Beyond 2 km the field is left alone; instead it says "We could only find your area, Hyderabad (about 50 km)", leans the search toward that area, and offers "Use Hyderabad as the address". The area snaps to the nearest known city within 40 km so it reads as a place a person recognises.
+  - *Venues near you:* with an accurate position and an empty field, the list shows "Venues near you": banquet halls, wedding halls, lawns and hotels within 30 km, nearest first, with distances. The route builds this from category searches qualified by the city, because the public Overpass servers were over capacity.
+  - *Offline:* when live search cannot be reached, a small local list (`src/services/venue-suggestions.ts`) keeps the field useful and the dropdown says so.
+  - *Privacy:* the browser never talks to the provider; the route forwards only the typed words, or the coordinates the chef chose to share, with a generic client name. Reverse lookups are never cached. Outside-India coordinates are refused. Map data is credited to OpenStreetMap contributors in the dropdown.
+
+**Rules**
+- Every field has a visible label above it, 56px height and a basil focus ring. Phones are ten digits with a fixed +91. Errors appear in the slip footer in plain words and clear as soon as the chef edits anything.
+- Headcount has a stepper (step 50) and quick presets (100, 250, 500, 1,000).
+- The double-booking guard is unchanged: checked live while typing and again in the store on save.
+- **Voice fill** is a real button. It fills a sample inquiry in this version; real speech-to-text is described in Backend §6. The chef is told to read every line before saving.
 
 ### 4.3 Feature 3: Interactive Multi-Date Culinary Board
 * **Visual Style:** Central wooden preparation board flanked by brass serving vessels.

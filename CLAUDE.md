@@ -72,6 +72,14 @@ Learned while redesigning the Chef Calendar page by page. Full detail for the ca
 - Event type is shown by a **logo chosen from the booking name** (`event-visuals.tsx`, first match wins): wedding, celebration, festival, sangeet, ceremony, baby shower, otherwise chef hat. An icon key (large square image cards) explains them.
 - **Images:** put real artwork in `public/images/` using the file names listed in its README; `src/components/ui/asset-image.tsx` uses the file when present and the built-in drawing otherwise (each missing file is requested once). Images fill their holder edge to edge, no inner padding. Crop to square, remove flat backgrounds, check the real format (a file's extension can lie), and flag watermarked stock previews before launch.
 
+### Forms and inputs
+- Numbers that have a natural range use a **slider** (native range input, log scale when sizes vary a lot) plus an editable number and quick stops; never only a bare number box.
+- Free-text places (venues, addresses) use a **live suggestion combobox**: debounce, drop late answers, highlight what was typed, keyboard support, a plain "no match" message, a one-tap "use my current location" that keeps the best GPS fix (never treats a rough, kilometre-level position as a street address: say it is approximate, show the area, and let the user choose), nearby venues with distances, a clear message for every failure, and an offline fallback. External lookups go through our own `/api/places` route (provider set by env, only the typed words or the shared coordinates are forwarded, reverse lookups never cached), never straight from the browser.
+- Draw flags and brand marks as SVG. Fixed prefixes (country code) have one fixed width everywhere.
+- Form pages scroll as normal pages. The summary/slip stays sticky beside the form and fits whole in one look (shrink or hide its image on short screens). Any extra scroll indicator is a design element of the page (the stitched thread on the register), never a default scrollbar.
+- Focus on a large editable number changes its underline, never its background.
+- Use the full width. Two balanced columns from 1280px, one natural-order column below, and the live preview or summary pinned with its action button always visible.
+
 ### Type, copy and motion
 - Fraunces for display (year in kumkum italic), Hanken Grotesk for interface, JetBrains Mono for numbers. Sentence case, plain verbs ("Start intake", "Show on calendar"), one name per action everywhere.
 - Motion only for things the user caused (ticket printing in, pen circle, month slide, folding groups). Everything respects Reduce Motion (`MotionProvider`).

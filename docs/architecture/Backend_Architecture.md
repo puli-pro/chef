@@ -978,6 +978,7 @@ GOOGLE_GENERATIVE_AI_API_KEY=      # Gemini via Vercel AI SDK (@ai-sdk/google de
 
 # Maps
 GOOGLE_MAPS_API_KEY=               # Directions API (server only)
+PLACES_BASE_URL=                   # Place search for the intake venue field (server only; default https://photon.komoot.io)
 
 # 21st.dev component CLI (local development only)
 TWENTYFIRST_DEV_API_KEY=           # renamed: shell variable names cannot start with a digit
