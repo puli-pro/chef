@@ -49,7 +49,8 @@ export function BookingSlip({
 
   return (
     <div className="lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:min-h-0 lg:flex-col">
-      <p className="mb-2 px-1 font-display text-lg italic leading-none text-[var(--signal)] lg:flex-shrink-0">Booking slip, filled as you write</p>
+      {/* On laptops the caption hangs above the slip's edge so the slip and the register start on one line */}
+      <p className="mb-2 px-1 font-display text-lg italic leading-none text-[var(--signal)] lg:absolute lg:-top-8 lg:left-1 lg:mb-0 lg:whitespace-nowrap">Booking slip, filled as you write</p>
 
       <motion.aside
         aria-label="Booking slip"

@@ -4,10 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Check, Mic, Phone, UserRound, X } from 'lucide-react';
 import { soundEngine } from '@/lib/sound';
+import type { BookingPhase } from '@/types/catering';
 import { useChefStore, listDates } from '@/stores/chef-store';
 import { ScriptNote, Stamp } from '@/components/calendar/calendar-visuals';
 import { dayCount, formatRange, longDate, plural } from '@/components/calendar/calendar-dates';
 import { Field, PhoneInput, RegisterEntry, inputClass } from './intake-field';
+import { DateField } from './date-field';
 import { EVENT_TYPES, EventTypePicker } from './event-type-picker';
 import { BookingSlip, type Availability } from './booking-slip';
 import { GuestSlider } from './guest-slider';
@@ -101,6 +103,12 @@ export function GuestbookLedger() {
     ? events.filter((e) => e.bookingPhase === 'in_talks' && startDate <= e.endDate && endDate >= e.startDate)
     : [];
 
+  // Marks on the date picker: a finalized booking outranks one still in talks
+  const phaseOf = (ds: string): BookingPhase | null => {
+    const hit = events.filter((e) => ds >= e.startDate && ds <= e.endDate && (e.bookingPhase === 'finalized' || e.bookingPhase === 'in_talks'));
+    return hit.some((e) => e.bookingPhase === 'finalized') ? 'finalized' : hit.length ? 'in_talks' : null;
+  };
+
   let availability: Availability;
   if (!startDate || !endDate) availability = { tone: 'invalid', text: 'Choose a start and an end date to check the calendar.' };
   else if (endDate < startDate) availability = { tone: 'invalid', text: 'The end date is before the start date.' };
@@ -169,13 +177,20 @@ export function GuestbookLedger() {
   return (
     <div className="sm:-mx-2 lg:-mx-4 xl:-mx-8">
       {/* Title: one big serif line, a handwritten note, one sentence that talks */}
-      <header className="px-1 pb-5 pt-1 sm:px-0">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <h2 className="m-0 font-display text-[44px] font-bold leading-none tracking-[-0.03em] text-[var(--text-strong)] sm:text-[56px]">
-              New <em className="font-semibold italic text-[var(--signal)]">booking</em>
-            </h2>
-            <ScriptNote className="mt-1 hidden text-xl sm:inline-block" tilt={-2}>write it in the register, with the family</ScriptNote>
+      <header className="px-1 pb-6 pt-1 sm:px-0 lg:pb-11">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            {/* The headline, with the handwritten note beside it like a margin note (never touching the letters) */}
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+              <h2 className="m-0 font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--text-strong)] sm:text-[56px]">
+                New <em className="font-semibold italic text-[var(--signal)]">booking</em>
+              </h2>
+              <ScriptNote className="hidden pb-1 text-[22px] leading-none sm:inline-block" tilt={-2}>write it in the register, with the family</ScriptNote>
+            </div>
+            <p className="mt-3 max-w-xl text-[17px] leading-snug text-[var(--text-default)]">
+              <span className="lg:hidden">Fill in the register. The booking slip at the end is exactly what gets saved.</span>
+              <span className="hidden lg:inline">Fill in the register on the left. The booking slip on the right is exactly what gets saved.</span>
+            </p>
           </div>
 
           <button
@@ -206,10 +221,6 @@ export function GuestbookLedger() {
             )}
           </button>
         </div>
-        <p className="mt-2 max-w-2xl text-base leading-snug text-[var(--text-muted)]">
-          <span className="lg:hidden">Fill in the register. The booking slip at the end is exactly what gets saved.</span>
-          <span className="hidden lg:inline">Fill in the register on the left. The booking slip on the right is exactly what gets saved.</span>
-        </p>
       </header>
 
       <AnimatePresence initial={false}>
@@ -227,7 +238,7 @@ export function GuestbookLedger() {
         )}
       </AnimatePresence>
 
-      <form onSubmit={handleSubmit} noValidate className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29vw,460px)]">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29vw,460px)]">
         {/* The register: a cloth-bound page with stitched binding, ruled entries */}
         <StitchedRegister>
           <div className="flex flex-col xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-12">
@@ -254,12 +265,12 @@ export function GuestbookLedger() {
           <RegisterEntry title="Dates and guests" note="Pick the first and last day. We check the calendar as you type and flag any taken date at once." className="order-3 xl:order-none">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               <Field id="start-date" label="First day" icon={<Calendar className="h-5 w-5" />} hint={startDate ? longDate(startDate) : undefined}>
-                <input id="start-date" type="date" required min={todayIso()} value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)} className={`${inputClass} font-mono`} />
+                <DateField id="start-date" label="First day" value={startDate} min={todayIso()} rangeStart={startDate} rangeEnd={endDate} phaseOf={phaseOf}
+                  onChange={(ds) => { setStartDate(ds); if (endDate < ds) setEndDate(ds); }} />
               </Field>
               <Field id="end-date" label="Last day" icon={<Calendar className="h-5 w-5" />} hint={endDate ? longDate(endDate) : undefined}>
-                <input id="end-date" type="date" required min={startDate || todayIso()} value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)} className={`${inputClass} font-mono`} />
+                <DateField id="end-date" label="Last day" value={endDate} min={startDate || todayIso()} rangeStart={startDate} rangeEnd={endDate} phaseOf={phaseOf}
+                  onChange={setEndDate} />
               </Field>
             </div>
 

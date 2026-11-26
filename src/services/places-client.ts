@@ -31,6 +31,16 @@ export async function nearbyVenues(c: Pick<Coords, 'lat' | 'lon'>, city: string,
   return ((await res.json()) as { places: PlaceSuggestion[] }).places;
 }
 
+export type LandmarkType = 'worship' | 'station' | 'bus' | 'fuel' | 'hospital' | 'mall';
+export interface Landmark { name: string; type: LandmarkType; label: string; distanceM: number }
+
+/** Temples, stations, petrol pumps and the like within about 4 km of a venue, nearest first. */
+export async function landmarksNear(c: Pick<Coords, 'lat' | 'lon'>, signal?: AbortSignal): Promise<Landmark[]> {
+  const res = await fetch(`/api/places?landmarks=1&lat=${c.lat.toFixed(5)}&lon=${c.lon.toFixed(5)}`, { signal });
+  if (!res.ok) throw new Error('places unavailable');
+  return ((await res.json()) as { landmarks: Landmark[] }).landmarks;
+}
+
 /**
  * The most accurate position the device can give. It listens for fixes and keeps the best one,
  * stopping as soon as one is good enough (a phone's GPS usually settles within a few seconds).

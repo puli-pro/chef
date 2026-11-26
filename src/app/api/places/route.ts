@@ -13,6 +13,7 @@ import { distanceM, normalizePhoton } from '@/services/places-normalize';
  *   GET /api/places?lat=..&lon=..                      reverse: the street address at a point
  *   GET /api/places?lat=..&lon=..&level=city           reverse at area level (for coarse positions)
  *   GET /api/places?nearby=1&lat=..&lon=..&city=Pune   venues near a point, nearest first
+ *   GET /api/places?landmarks=1&lat=..&lon=..           landmarks within 4 km of a venue, nearest first
  */
 export const runtime = 'nodejs';
 
@@ -28,6 +29,17 @@ const inIndia = (lat: number, lon: number) => lat >= 6 && lat <= 36 && lon >= 68
 
 const NEARBY_TERMS = ['banquet hall', 'wedding hall', 'lawns', 'hotel'];
 const NEARBY_RADIUS_M = 30000;
+
+/** What a truck driver recognises from the road. `q` matches names, `tag` limits the kind of place. */
+const LANDMARK_QUERIES = [
+  { q: 'temple', tag: 'amenity:place_of_worship', type: 'worship', label: 'Temple' },
+  { q: 'mandir', tag: 'amenity:place_of_worship', type: 'worship', label: 'Temple' },
+  { q: 'station', tag: 'railway:station', type: 'station', label: 'Station' },
+  { q: 'bus', tag: 'amenity:bus_station', type: 'bus', label: 'Bus stand' },
+  { q: 'petrol', tag: 'amenity:fuel', type: 'fuel', label: 'Petrol pump' },
+  { q: 'hospital', tag: 'amenity:hospital', type: 'hospital', label: 'Hospital' },
+  { q: 'mall', tag: 'shop:mall', type: 'mall', label: 'Mall' },
+];
 
 async function photon(url: string, reverse: boolean) {
   const res = await fetch(url, {
@@ -50,6 +62,41 @@ export async function GET(req: NextRequest) {
   const here = lat != null && lon != null && inIndia(lat, lon) ? { lat, lon } : null;
 
   try {
+    // Landmarks around a venue (temples, stations, petrol pumps, hospitals, malls), nearest first.
+    // A small box around the venue plus an OpenStreetMap tag keeps every result genuinely close.
+    if (sp.get('landmarks') && here) {
+      const d = 0.04;   // about 4 km each way
+      const lists = await Promise.all(
+        LANDMARK_QUERIES.map((lq) => {
+          const u = new URL(`${BASE}/api/`);
+          u.searchParams.set('q', lq.q);
+          u.searchParams.set('limit', '8');
+          u.searchParams.set('lang', 'en');
+          u.searchParams.set('osm_tag', lq.tag);
+          u.searchParams.set('bbox', [here.lon - d, here.lat - d, here.lon + d, here.lat + d].map((n) => n.toFixed(4)).join(','));
+          return photon(u.toString(), false)
+            .then((j) => ((j as { features?: { properties?: { name?: string }; geometry?: { coordinates?: [number, number] } }[] }).features ?? [])
+              .filter((f) => f.properties?.name && f.geometry?.coordinates)
+              .map((f) => ({
+                name: f.properties!.name!.trim(),
+                type: lq.type,
+                label: lq.label,
+                distanceM: Math.round(distanceM(here, { lat: f.geometry!.coordinates![1], lon: f.geometry!.coordinates![0] })),
+              })))
+            .catch(() => []);
+        }),
+      );
+      const seen = new Set<string>();
+      const perType = new Map<string, number>();
+      const landmarks = lists.flat()
+        .filter((l) => l.distanceM <= 4000)
+        .sort((a, b) => a.distanceM - b.distanceM)
+        .filter((l) => { const k = l.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+        .filter((l) => { const n = perType.get(l.type) ?? 0; if (n >= 2) return false; perType.set(l.type, n + 1); return true; })
+        .slice(0, 8);
+      return NextResponse.json({ landmarks }, { headers: { 'Cache-Control': 'private, max-age=600' } });
+    }
+
     // Venues near a point: category searches qualified by the city, merged, filtered by distance, nearest first
     if (sp.get('nearby') && here && city) {
       const lists = await Promise.all(

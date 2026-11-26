@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Building2, Info, Loader2, LocateFixed, MapPin, Navigation2, WifiOff } from 'lucide-react';
+import { Building2, Bus, Fuel, Hospital, Info, Landmark as LandmarkIcon, Loader2, LocateFixed, MapPin, Navigation2, ShoppingBag, TrainFront, WifiOff } from 'lucide-react';
 import { inputClass } from './intake-field';
 import { detectCity, landmarkIdeas, queryTokens, suggestVenues, type PlaceSuggestion } from '@/services/venue-suggestions';
 import {
-  COARSE_M, getBestCoords, locationAlreadyAllowed, nearbyVenues, reversePlace, searchPlaces, type Coords, type GeoFailure,
+  COARSE_M, getBestCoords, landmarksNear, locationAlreadyAllowed, nearbyVenues, reversePlace, searchPlaces,
+  type Coords, type GeoFailure, type Landmark, type LandmarkType,
 } from '@/services/places-client';
 import { distanceM, formatDistance } from '@/services/places-normalize';
 import { MapsIcon } from '@/components/calendar/brand-icons';
@@ -30,6 +31,10 @@ const GEO_MESSAGE: Record<GeoFailure, string> = {
   unavailable: 'Your device could not work out where you are. Try again outdoors, or type the address.',
   timeout: 'Finding your location took too long. Try again, or type the address.',
   unsupported: 'This browser cannot share its location. Type the address instead.',
+};
+
+const LANDMARK_ICON: Record<LandmarkType, React.ComponentType<{ className?: string }>> = {
+  worship: LandmarkIcon, station: TrainFront, bus: Bus, fuel: Fuel, hospital: Hospital, mall: ShoppingBag,
 };
 
 type Option = { type: 'locate' } | { type: 'heading'; text: string } | { type: 'place'; place: PlaceSuggestion };
@@ -68,6 +73,10 @@ export function VenueFields({
   const [here, setHere] = useState<PlaceSuggestion | null>(null);        // the address (or area) where the user is
   const [nearby, setNearby] = useState<PlaceSuggestion[]>([]);          // venues around an accurate position
   const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [picked, setPicked] = useState<{ lat: number; lon: number; title: string } | null>(null);
+  const [guess, setGuess] = useState<{ lat: number; lon: number; title: string } | null>(null);
+  const [landmarks, setLandmarks] = useState<Landmark[]>([]);
+  const [landmarksLoading, setLandmarksLoading] = useState(false);
 
   const query = address.trim();
   const tokens = useMemo(() => queryTokens(address), [address]);
@@ -82,13 +91,24 @@ export function VenueFields({
 
   // Live search: wait for a pause in typing, drop answers that arrive late
   useEffect(() => {
-    if (justPicked || query.length < 3) { setLive(null); setLoading(false); setOffline(false); return; }
+    if (justPicked || query.length < 3) { setLive(null); setGuess(null); setLoading(false); setOffline(false); return; }
     const ctl = new AbortController();
     setLoading(true);
     const t = setTimeout(async () => {
       try {
         const res = await searchPlaces(query, { signal: ctl.signal, near });
         setLive(res);
+        // A long full address often finds nothing as a whole. Its last parts (street, city) still tell us where it is.
+        setGuess(null);
+        if (!res.length && query.includes(',')) {
+          const segs = query.split(',').map((s) => s.trim()).filter(Boolean);
+          for (const n of [2, 1]) {
+            if (segs.length < n) continue;
+            const alt = await searchPlaces(segs.slice(-n).join(', '), { signal: ctl.signal });
+            const top = alt.find((p) => p.lat != null && p.lon != null);
+            if (top) { setGuess({ lat: top.lat!, lon: top.lon!, title: top.title }); break; }
+          }
+        }
         setOffline(false);
       } catch (e) {
         if ((e as Error).name === 'AbortError') return;
@@ -155,7 +175,31 @@ export function VenueFields({
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  // The spot landmarks are measured from: the place the chef picked or stood at, else the best match for what is typed
+  const anchor = useMemo(() => {
+    if (justPicked && picked) return picked;
+    if (justPicked || query.length < 5) return null;
+    const top = live?.[0];
+    if (top?.lat != null && top.lon != null) return { lat: top.lat, lon: top.lon, title: top.title };
+    return guess;
+  }, [justPicked, picked, live, guess, query.length]);
+  const anchorKey = anchor ? `${anchor.lat.toFixed(3)},${anchor.lon.toFixed(3)}` : '';
+
+  useEffect(() => {
+    if (!anchor) { setLandmarks([]); setLandmarksLoading(false); return; }
+    const ctl = new AbortController();
+    setLandmarksLoading(true);
+    const t = setTimeout(async () => {
+      try { setLandmarks(await landmarksNear(anchor, ctl.signal)); }
+      catch (e) { if ((e as Error).name !== 'AbortError') setLandmarks([]); }
+      finally { if (!ctl.signal.aborted) setLandmarksLoading(false); }
+    }, 450);
+    return () => { clearTimeout(t); ctl.abort(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchorKey]);
+
   const pick = (s: PlaceSuggestion) => {
+    setPicked(s.lat != null && s.lon != null ? { lat: s.lat, lon: s.lon, title: s.title } : null);
     onAddress(s.address);
     setJustPicked(true);
     setOpen(false);
@@ -183,6 +227,7 @@ export function VenueFields({
       try { place = await reversePlace(c, 'street'); } catch { /* offline: fall back to coordinates below */ }
       onAddress(place?.address ?? `Pinned location ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`);
       setJustPicked(true);
+      setPicked({ lat: c.lat, lon: c.lon, title: place?.title ?? 'your location' });
       if (place) { setHere(place); if (place.city) loadNearby(c, place.city); }
       setGeo({ state: 'found', title: place?.title ?? 'Pinned location', accuracy: Math.round(c.accuracy), lat: c.lat, lon: c.lon });
     } catch (e) {
@@ -353,7 +398,7 @@ export function VenueFields({
               </span>
             </p>
             {geo.area && (
-              <button type="button" onClick={() => { onAddress(geo.area!.address); setJustPicked(true); setGeo({ state: 'idle' }); }}
+              <button type="button" onClick={() => { onAddress(geo.area!.address); setPicked(null); setJustPicked(true); setGeo({ state: 'idle' }); }}
                 className="mt-2.5 min-h-[44px] rounded-lg border-2 border-[var(--status-talks)] bg-[var(--bg-raised)] px-4 text-sm font-bold text-[var(--status-talks-ink)] hover:bg-[var(--status-talks-soft)]">
                 Use {geo.area.title} as the address
               </button>
@@ -374,8 +419,33 @@ export function VenueFields({
           <input id="landmark" type="text" value={landmark} onChange={(e) => onLandmark(e.target.value)} className={inputClass}
             placeholder="e.g. Opposite fuel plaza, near the bypass turn" />
         </div>
-        <div className="mt-3 flex flex-wrap gap-2" aria-label="Landmark ideas">
-          {ideas.map((idea) => (
+
+        {/* Landmarks that really are around the chosen venue. While they load, or when none are found, the general ideas stay */}
+        {(landmarks.length > 0 || landmarksLoading) && anchor && (
+          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-muted)]" aria-live="polite">
+            {landmarksLoading ? <><Loader2 aria-hidden className="h-4 w-4 animate-spin" /> Looking for landmarks near {anchor.title}</> : <>Landmarks near {anchor.title}</>}
+          </p>
+        )}
+        <div className="mt-2 flex flex-wrap gap-2" aria-label="Landmark ideas">
+          {landmarks.map((l) => {
+            const text = `Near ${l.name}`;
+            const on = landmark === text;
+            const Icon = LANDMARK_ICON[l.type];
+            return (
+              <button key={`${l.type}-${l.name}`} type="button" onClick={() => onLandmark(text)} aria-pressed={on}
+                className={`flex min-h-[48px] items-center gap-2 rounded-full border-2 py-1 pl-3 pr-4 text-left text-sm font-semibold transition-colors ${
+                  on
+                    ? 'border-[var(--brand)] bg-[var(--brand)] text-white'
+                    : 'border-[var(--line-strong)] bg-[var(--bg-raised)] text-[var(--text-strong)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]'}`}>
+                <Icon aria-hidden className={`h-5 w-5 flex-shrink-0 ${on ? 'text-white' : 'text-[var(--brand)]'}`} />
+                <span className="min-w-0">
+                  <span className="block max-w-[15rem] truncate">{l.name}</span>
+                  <span className={`block text-xs font-medium ${on ? 'text-white/80' : 'text-[var(--text-muted)]'}`}>{l.label}, {formatDistance(l.distanceM)} away</span>
+                </span>
+              </button>
+            );
+          })}
+          {landmarks.length === 0 && !landmarksLoading && ideas.map((idea) => (
             <button key={idea} type="button" onClick={() => onLandmark(idea)}
               className={`min-h-[44px] rounded-full border-2 px-4 text-sm font-semibold transition-colors ${
                 landmark === idea
