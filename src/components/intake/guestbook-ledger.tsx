@@ -177,13 +177,15 @@ export function GuestbookLedger() {
   return (
     <div className="sm:-mx-2 lg:-mx-4 xl:-mx-8">
       {/* Headline and handwritten line on the left, over the register. The explaining sentence and the voice button share the right, over the slip */}
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-1 pb-5 pt-1 sm:px-0 lg:pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-1 pb-4 pt-0 sm:px-0 lg:pb-2">
         <div className="min-w-0">
-          <h2 className="m-0 font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--text-strong)] sm:text-[56px]">
-            New <em className="font-semibold italic text-[var(--signal)]">booking</em>
-          </h2>
-          <ScriptNote className="mt-2.5 text-[22px] leading-none sm:text-2xl" tilt={-1.5}>write it in the register, with the family</ScriptNote>
-          <p className="mt-3 max-w-[34rem] text-base leading-snug text-[var(--text-default)]">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
+            <h2 className="m-0 font-display text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-[var(--text-strong)] sm:text-[48px]">
+              New <em className="font-semibold italic text-[var(--signal)]">booking</em>
+            </h2>
+            <ScriptNote className="text-xl leading-none sm:text-[22px]" tilt={-1.5}>write it in the register, with the family</ScriptNote>
+          </div>
+          <p className="mt-1 text-base leading-snug text-[var(--text-default)]">
             <span className="lg:hidden">Fill in the register. The booking slip at the end is exactly what gets saved.</span>
             <span className="hidden lg:inline">Fill in the register on the left. The booking slip on the right is exactly what gets saved.</span>
           </p>
@@ -193,7 +195,7 @@ export function GuestbookLedger() {
             type="button"
             onClick={handleVoiceFill}
             disabled={isListening}
-            className={`inline-flex min-h-[60px] items-center gap-3 rounded-xl border-2 px-5 text-base font-semibold shadow-[var(--shadow-1)] transition-[filter,transform] hover:brightness-95 active:translate-y-px ${
+            className={`inline-flex min-h-[56px] items-center gap-3 rounded-xl border-2 px-4 text-base font-semibold shadow-[var(--shadow-1)] transition-[filter,transform] hover:brightness-95 active:translate-y-px ${
               isListening
                 ? 'border-[var(--signal)] bg-[var(--signal-soft)] text-[var(--status-booked-ink)]'
                 : 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--status-talks-ink)]'}`}
