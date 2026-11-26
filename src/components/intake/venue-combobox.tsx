@@ -43,6 +43,7 @@ type Geo =
   | { state: 'locating' }
   | { state: 'found'; title: string; accuracy: number; lat: number; lon: number }
   | { state: 'coarse'; accuracy: number; area: PlaceSuggestion | null }
+  | { state: 'unnamed'; lat: number; lon: number }
   | { state: 'error'; message: string };
 
 /**
@@ -224,8 +225,14 @@ export function VenueFields({
       }
 
       let place: PlaceSuggestion | null = null;
-      try { place = await reversePlace(c, 'street'); } catch { /* offline: fall back to coordinates below */ }
-      onAddress(place?.address ?? `Pinned location ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`);
+      try { place = await reversePlace(c, 'street'); } catch { /* handled just below */ }
+      if (!place) {
+        // We know where they are but could not name it. Never write bare numbers into the address unasked.
+        setNear(c);
+        setGeo({ state: 'unnamed', lat: c.lat, lon: c.lon });
+        return;
+      }
+      onAddress(place.address);
       setJustPicked(true);
       setPicked({ lat: c.lat, lon: c.lon, title: place?.title ?? 'your location' });
       if (place) { setHere(place); if (place.city) loadNearby(c, place.city); }
@@ -403,6 +410,24 @@ export function VenueFields({
                 Use {geo.area.title} as the address
               </button>
             )}
+          </div>
+        )}
+        {geo.state === 'unnamed' && (
+          <div role="status" className="mt-2 rounded-xl border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-3.5 text-[15px] leading-snug text-[var(--status-talks-ink)]">
+            <p className="flex items-start gap-2 font-semibold">
+              <Info aria-hidden className="mt-0.5 h-5 w-5 flex-shrink-0" />
+              <span>We found where you are, but the map could not name this spot just now. Try again in a moment, or type the venue name.</span>
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button type="button" onClick={locate}
+                className="min-h-[44px] rounded-lg border-2 border-[var(--status-talks)] bg-[var(--bg-raised)] px-4 text-sm font-bold text-[var(--status-talks-ink)] hover:bg-[var(--status-talks-soft)]">
+                Try again
+              </button>
+              <button type="button" onClick={() => { onAddress(`Pinned location ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}`); setPicked({ lat: geo.lat, lon: geo.lon, title: 'your location' }); setJustPicked(true); setGeo({ state: 'idle' }); }}
+                className="min-h-[44px] rounded-lg border-2 border-[var(--line-strong)] bg-[var(--bg-raised)] px-4 text-sm font-bold text-[var(--text-strong)] hover:bg-[var(--bg-sunken)]">
+                Use the pinned position instead
+              </button>
+            </div>
           </div>
         )}
         {geo.state === 'error' && (

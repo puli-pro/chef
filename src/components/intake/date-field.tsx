@@ -5,11 +5,12 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { BookingPhase } from '@/types/catering';
-import { MONTH_NAMES, WEEKDAYS, addDays, buildWeeks, localToday, parts, weekdayOf } from '@/components/calendar/calendar-dates';
+import { MONTH_NAMES, WEEKDAYS, addDays, buildWeeks, localToday, parts } from '@/components/calendar/calendar-dates';
 import { inputClass } from './intake-field';
 
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
+const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ymKey = (y: number, m: number) => y * 12 + m;
 
 /** True from the `sm` breakpoint up: a popover under the field. Below it the calendar is a bottom sheet. */
@@ -62,9 +63,7 @@ export function DateField({
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
   }, [open, close]);
 
-  const shown = value ? `${weekdayOf(value)}, ${parts(value).d} ${MONTH_NAMES[parts(value).m].slice(0, 3)} ${parts(value).y}` : '';
-
-  const panel = (
+    const panel = (
     <CalendarPanel
       key={open ? 'open' : 'closed'}
       dialogId={dialogId}
@@ -90,9 +89,16 @@ export function DateField({
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`${inputClass} flex items-center justify-between gap-3 text-left font-mono`}
+        className={`${inputClass} flex items-center justify-between gap-2 py-1.5 text-left`}
       >
-        <span className={`truncate ${shown ? '' : 'font-sans font-normal text-[var(--text-muted)]'}`}>{shown || 'Choose a date'}</span>
+        {value ? (
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold leading-tight text-[var(--signal)]">{WEEKDAYS_LONG[new Date(Date.UTC(parts(value).y, parts(value).m, parts(value).d)).getUTCDay()]}</span>
+            <span className="block whitespace-nowrap text-[17px] font-bold leading-tight tabular-nums text-[var(--text-strong)]">{parts(value).d} {MONTH_NAMES[parts(value).m]} {parts(value).y}</span>
+          </span>
+        ) : (
+          <span className="font-normal text-[var(--text-muted)]">Choose a date</span>
+        )}
         <ChevronDown aria-hidden className={`h-5 w-5 flex-shrink-0 text-[var(--brand)] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 

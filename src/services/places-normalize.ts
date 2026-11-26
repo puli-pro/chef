@@ -38,6 +38,32 @@ const dedupe = (parts: (string | undefined)[]) => {
   return out;
 };
 
+interface NominatimReverse {
+  name?: string; display_name?: string; lat?: string; lon?: string;
+  address?: Record<string, string | undefined> & { country_code?: string };
+}
+
+/**
+ * Backup for reverse lookups: OpenStreetMap's own Nominatim answers the same question as Photon,
+ * so a busy Photon never leaves the chef with bare coordinates.
+ */
+export function normalizeNominatim(json: unknown): PlaceSuggestion[] {
+  const r = json as NominatimReverse;
+  const a = r?.address;
+  if (!a || (a.country_code && a.country_code !== 'in')) return [];
+  const street = [a.house_number, a.road].filter(Boolean).join(' ') || undefined;
+  const area = a.neighbourhood || a.suburb || a.city_district;
+  const city = a.city || a.town || a.village || a.municipality || a.state_district || a.county;
+  const address = dedupe([street, area, city, a.state, a.postcode]).join(', ');
+  const title = street || area || city || '';
+  if (!address || !title) return [];
+  return [{
+    id: 'live-nominatim-0', kind: 'city', source: 'live', title,
+    subtitle: dedupe([area, city, a.state]).filter((s) => s !== title).join(', '),
+    address, city: city ?? '', lat: r.lat ? Number(r.lat) : undefined, lon: r.lon ? Number(r.lon) : undefined,
+  }];
+}
+
 export function normalizePhoton(json: unknown, opts: { reverse?: boolean; city?: boolean } = {}): PlaceSuggestion[] {
   const features = ((json as { features?: PhotonFeature[] })?.features ?? []) as PhotonFeature[];
   const seen = new Set<string>();
@@ -70,10 +96,12 @@ export function normalizePhoton(json: unknown, opts: { reverse?: boolean; city?:
     if (!title) continue;
     const subtitle = dedupe([isPoi ? street : undefined, area, city, p.state]).filter((s) => s !== title).join(', ');
     // A reverse lookup describes where you stand, so it never starts with a nearby shop's name
+    // A village or town result is itself the answer ("Gunthanala"), so its name leads the address
+    const placeName = opts.reverse && p.osm_key === 'place' ? p.name : undefined;
     const address = dedupe(opts.city
       ? [area, city, p.state]
       : opts.reverse
-      ? [street, area, city, p.state, p.postcode]
+      ? [placeName, street, area, city, p.state, p.postcode]
       : [isPoi ? p.name : undefined, street, area, city, p.state]).join(', ');
     const key = `${title}|${subtitle}`.toLowerCase();
     if (seen.has(key)) continue;

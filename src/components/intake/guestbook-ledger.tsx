@@ -7,7 +7,7 @@ import { soundEngine } from '@/lib/sound';
 import type { BookingPhase } from '@/types/catering';
 import { useChefStore, listDates } from '@/stores/chef-store';
 import { ScriptNote, Stamp } from '@/components/calendar/calendar-visuals';
-import { dayCount, formatRange, longDate, plural } from '@/components/calendar/calendar-dates';
+import { dayCount, formatRange, plural } from '@/components/calendar/calendar-dates';
 import { Field, PhoneInput, RegisterEntry, inputClass } from './intake-field';
 import { DateField } from './date-field';
 import { EVENT_TYPES, EventTypePicker } from './event-type-picker';
@@ -176,24 +176,20 @@ export function GuestbookLedger() {
 
   return (
     <div className="sm:-mx-2 lg:-mx-4 xl:-mx-8">
-      {/* Title: one big serif line, a handwritten note, one sentence that talks */}
-      <header className="px-1 pb-6 pt-1 sm:px-0 lg:pb-11">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <div className="min-w-0">
-            {/* The headline, with the handwritten note beside it like a margin note (never touching the letters) */}
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-              <h2 className="m-0 font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--text-strong)] sm:text-[56px]">
-                New <em className="font-semibold italic text-[var(--signal)]">booking</em>
-              </h2>
-              <ScriptNote className="hidden pb-1 text-[22px] leading-none sm:inline-block" tilt={-2}>write it in the register, with the family</ScriptNote>
-            </div>
-            <p className="mt-3 max-w-xl text-[17px] leading-snug text-[var(--text-default)]">
-              <span className="lg:hidden">Fill in the register. The booking slip at the end is exactly what gets saved.</span>
-              <span className="hidden lg:inline">Fill in the register on the left. The booking slip on the right is exactly what gets saved.</span>
-            </p>
-          </div>
+      {/* Headline and handwritten line on the left, over the register. The explaining sentence and the voice button share the right, over the slip */}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-1 pb-5 pt-1 sm:px-0 lg:pb-4">
+        <div className="min-w-0">
+          <h2 className="m-0 font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--text-strong)] sm:text-[56px]">
+            New <em className="font-semibold italic text-[var(--signal)]">booking</em>
+          </h2>
+          <ScriptNote className="mt-2.5 text-[22px] leading-none sm:text-2xl" tilt={-1.5}>write it in the register, with the family</ScriptNote>
+          <p className="mt-3 max-w-[34rem] text-base leading-snug text-[var(--text-default)]">
+            <span className="lg:hidden">Fill in the register. The booking slip at the end is exactly what gets saved.</span>
+            <span className="hidden lg:inline">Fill in the register on the left. The booking slip on the right is exactly what gets saved.</span>
+          </p>
+        </div>
 
-          <button
+        <button
             type="button"
             onClick={handleVoiceFill}
             disabled={isListening}
@@ -220,14 +216,13 @@ export function GuestbookLedger() {
               </>
             )}
           </button>
-        </div>
       </header>
 
       <AnimatePresence initial={false}>
         {voiceBanner && (
           <motion.div key="voice" role="status" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }} className="overflow-hidden">
-            <div className="mb-5 flex items-center gap-3 rounded-xl border-2 border-[var(--status-vacant)] bg-[var(--status-vacant-soft)] p-3.5 text-base font-semibold text-[var(--status-vacant-ink)]">
+            <div className="mb-4 flex items-center gap-3 rounded-xl border-2 border-[var(--status-vacant)] bg-[var(--status-vacant-soft)] p-3.5 text-base font-semibold text-[var(--status-vacant-ink)]">
               <Check aria-hidden className="h-5 w-5 flex-shrink-0" />
               <span className="flex-1">{voiceBanner}</span>
               <button type="button" onClick={() => setVoiceBanner(null)} aria-label="Dismiss" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/60">
@@ -238,7 +233,7 @@ export function GuestbookLedger() {
         )}
       </AnimatePresence>
 
-      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29vw,460px)]">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29vw,460px)]">
         {/* The register: a cloth-bound page with stitched binding, ruled entries */}
         <StitchedRegister>
           <div className="flex flex-col xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-12">
@@ -264,11 +259,11 @@ export function GuestbookLedger() {
             <div className="contents xl:order-3 xl:block">
           <RegisterEntry title="Dates and guests" note="Pick the first and last day. We check the calendar as you type and flag any taken date at once." className="order-3 xl:order-none">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              <Field id="start-date" label="First day" icon={<Calendar className="h-5 w-5" />} hint={startDate ? longDate(startDate) : undefined}>
+              <Field id="start-date" label="First day" icon={<Calendar className="h-5 w-5" />}>
                 <DateField id="start-date" label="First day" value={startDate} min={todayIso()} rangeStart={startDate} rangeEnd={endDate} phaseOf={phaseOf}
                   onChange={(ds) => { setStartDate(ds); if (endDate < ds) setEndDate(ds); }} />
               </Field>
-              <Field id="end-date" label="Last day" icon={<Calendar className="h-5 w-5" />} hint={endDate ? longDate(endDate) : undefined}>
+              <Field id="end-date" label="Last day" icon={<Calendar className="h-5 w-5" />}>
                 <DateField id="end-date" label="Last day" value={endDate} min={startDate || todayIso()} rangeStart={startDate} rangeEnd={endDate} phaseOf={phaseOf}
                   onChange={setEndDate} />
               </Field>

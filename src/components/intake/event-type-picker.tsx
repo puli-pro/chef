@@ -32,7 +32,7 @@ const ICON_FOR: Record<string, string> = {
 /** Seven logo tiles; one is chosen. Same logos as the calendar and its icon key. */
 export function EventTypePicker({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Type of event" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+    <div role="radiogroup" aria-label="Type of event" className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4 xl:grid-cols-7">
       {EVENT_TYPES.map((t) => {
         const selected = t.key === value;
         const entry = ICON_KEY.find((k) => k.label === ICON_FOR[t.key]);
@@ -50,10 +50,10 @@ export function EventTypePicker({ value, onChange }: { value: string; onChange: 
                 : 'border-[var(--line-default)] hover:border-[var(--brand-mid)] hover:shadow-[var(--shadow-1)]'
             }`}
           >
-            <span className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-white text-[var(--brand)]">
-              {Icon && <Icon className="h-full w-full object-contain p-1" />}
+            <span className="flex aspect-square w-full items-center justify-center overflow-hidden bg-white text-[var(--brand)]">
+              {Icon && <Icon className="h-full w-full object-contain p-0.5" />}
             </span>
-            <span className={`border-t-2 border-dashed px-3 py-2.5 text-[15px] font-bold leading-tight ${
+            <span className={`block border-t-2 border-dashed px-2.5 py-2 text-[15px] font-bold leading-tight ${
               selected ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]' : 'border-[var(--line-default)] bg-[var(--bg-sunken)] text-[var(--text-strong)]'}`}>
               {t.label}
             </span>

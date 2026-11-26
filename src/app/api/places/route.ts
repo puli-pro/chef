@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { distanceM, normalizePhoton } from '@/services/places-normalize';
+import { distanceM, normalizeNominatim, normalizePhoton } from '@/services/places-normalize';
 
 /**
  * Place search and reverse lookup for the intake form.
@@ -145,7 +145,22 @@ export async function GET(req: NextRequest) {
       u.searchParams.set('lang', 'en');
       u.searchParams.set('limit', '1');
       (cityLevel ? ['district', 'locality', 'city', 'county', 'state'] : ['street', 'district', 'locality', 'city']).forEach((l) => u.searchParams.append('layer', l));
-      const places = normalizePhoton(await photon(u.toString(), true), { reverse: true, city: cityLevel });
+      let places = await photon(u.toString(), true)
+        .catch(() => new Promise((r) => setTimeout(r, 400)).then(() => photon(u.toString(), true)))   // one quick retry
+        .then((j) => normalizePhoton(j, { reverse: true, city: cityLevel }))
+        .catch(() => null);
+      // Photon busy or empty: ask OpenStreetMap's Nominatim instead, so the chef gets a name, never bare coordinates
+      if (!places?.length && !cityLevel) {
+        const n = new URL('https://nominatim.openstreetmap.org/reverse');
+        n.searchParams.set('format', 'jsonv2');
+        n.searchParams.set('lat', here.lat.toFixed(5));
+        n.searchParams.set('lon', here.lon.toFixed(5));
+        n.searchParams.set('zoom', '18');
+        n.searchParams.set('addressdetails', '1');
+        n.searchParams.set('accept-language', 'en');
+        places = await photon(n.toString(), true).then((j) => normalizeNominatim(j)).catch(() => places);
+      }
+      if (!places) throw new Error('reverse failed');
       return NextResponse.json({ places }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
