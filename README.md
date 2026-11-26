@@ -1,7 +1,7 @@
 # CHEF-OS
 
 > **Automated Catering, Schedule & Ingredient Logistics Platform**  
-> Version 2.0.0 — Artisanal Chef Experience
+> Version 2.0.0 — Artisanal Chef Experience .
 
 ## What is CHEF-OS?
 
