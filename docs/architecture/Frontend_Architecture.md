@@ -147,6 +147,22 @@ The calendar is the product's centrepiece, so it is built from physical objects,
   * **Finalized:** Deep red wax seal with customer initials and locked padlock icon.
 * **Multi-Date Selection:** Clicking and dragging across dates draws an organic animated fluid line connecting the dates.
 
+### 4.0 The home page: "the wedding table"
+
+The home page (`/` on the Book Wedding Catering tab, and `/book`) is built from `src/components/booking/*`, composed in `src/components/client/wedding-booking-experience.tsx`. References: Roll Call (striped doorway, paper ticket, handwritten notes), 21st.dev **dish-orbit-carousel** (one round plate swings in on an orbit over a colour that changes with it, title in two weights), **sushi-conveyor-menu** (plates on a belt: hover stops it, drag spins it, tap opens the dish) and **shadcn-studio-hero-section-41** (hero plate with a synced row of plate thumbnails).
+
+| Part | What it is |
+|---|---|
+| **Hero** (`hero-stage.tsx`) | An ivory-striped doorway under a marigold and mango-leaf **toran** (`toran.tsx`). Left: headline, one sentence, two actions. Right: the dish photograph in a ceramic ring swings in on an orbit over a colour blob that changes per dish; the name is wiped in in two weights; a paper "chef card" gives the story, the rate per guest and **Add to my feast**. A row of plates underneath chooses the dish. It plays by itself until a visitor touches it, and pauses on hover. Below `xl` the composition is stacked, and on phones the plate comes straight after the headline |
+| **Belt** (`feast-belt.tsx`) | Every dish goes round a stadium-shaped belt drawn once at 810px and scaled to fit. Hover stops it, drag turns it (a flick keeps spinning), arrows step one plate, pause stops it; ring colour = kind of dish. A plate opens a dish dialog with **Add to my feast** |
+| **Photos** (`food-photos.ts`, `food-plate.tsx`) | One manifest lists every dish, its photo (`public/images/food/<id>.jpg`), crop (`zoom`, `pos`), tint and ring. `FoodPlate` crops round, adds a white ceramic rim, a shared colour grade and a soft highlight so photos from different cameras sit together. **To replace a photo, save yours under the same name**; nothing else changes. Stand-in photos and their credits: `public/images/food/CREDITS.md` |
+| **My feast** (`wedding-booking-experience.tsx`) | A floating pill appears once a dish is chosen and opens the two-step enquiry |
+| **Enquiry** (`enquiry-dialog.tsx`) | Step 1: occasion, day (the intake `DateField`, booked days marked, live availability line), guests (`GuestSlider` compact), serving style, kitchen. Step 2: name, WhatsApp, venue. Registers the enquiry as "in talks" on the chef's calendar, then offers the same plan on WhatsApp. One price model (`use-feast-order.ts`): dishes with a rate set the rate per guest (minimum Rs 350), serving style scales it (1.0, 1.15, 1.25), guests multiply it |
+| **Kitchen diary** (`kitchen-diary.tsx`) | The chef's real calendar as a spiral-bound page; never shows another family's name |
+| **Promises, menu card, host notes, closing** (`story-sections.tsx`) | A perforated kitchen pass, a printed menu card with round photos and Hindi names, taped review slips (labelled samples), an invitation back to the top |
+
+Rules: no unverifiable claims (no customer counts or savings figures); the business WhatsApp number lives in `src/lib/site-config.ts` and is a placeholder; coordinates in SVG are rounded with `toFixed` (hydration).
+
 ### 4.2 Feature 2: Customer Intake "Banquet Guestbook Ledger"
 The intake is a **cloth-bound banquet register**: the same ivory, basil, marigold and kumkum system as the calendar, with its own physical idea.
 

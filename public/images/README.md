@@ -36,3 +36,7 @@ so nothing breaks while you collect images.
 - Square 512 px photos (JPG): `cake` (Anniversary), `house-ceremony` (kalash on rangoli), `baby-shower`.
 - The wedding image is a mangalsutra, cropped so both pendants are complete.
 - The chef hat (Pixta) and gramophone (Alamy) files are watermarked stock previews. Replace them with licensed or free-to-use images before launch.
+
+## Food photographs (home page)
+
+`food/<dish id>.jpg` for each dish listed in `src/components/booking/food-photos.ts`. They are cropped round and framed by the code, so just save a photo of the same name (dish roughly centred, 1000px or wider). The current files are temporary stand-ins from Wikimedia Commons; see `food/CREDITS.md`.

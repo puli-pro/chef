@@ -276,6 +276,19 @@
   background-size: 16px 16px;
 }
 
+/* Illustration colours for the feast stage (teak board, banana leaf, brass and steel plates).
+   Artwork only: components still use the semantic tokens for every interface colour. */
+:root {
+  --art-teak-1: #7d441e; --art-teak-2: #572d12; --art-teak-3: #361908; --art-teak-rim: #4a240e;
+  --art-leaf-1: #2f7a43; --art-leaf-2: #1f5a30; --art-leaf-3: #153f21; --art-leaf-vein: #9be0b0;
+  --art-brass-1: #f6d365; --art-brass-2: #d4982c; --art-brass-3: #8c5a14;
+  --art-steel-1: #ffffff; --art-steel-2: #cfd6de; --art-steel-3: #7d8896;
+}
+
+/* A dish landing on the plate: a short drop-in */
+@keyframes plate-land { from { transform: scale(0.6) translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.plate-land { animation: plate-land 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 /* Guest slider: basil track that fills, marigold thumb with a basil ring */
 .kslider {
   -webkit-appearance: none;
