@@ -32,6 +32,7 @@ interface ChefState {
 
   // Planner actions
   toggleDishInSession: (eventId: string, sessionId: string, dishId: string) => void;
+  setSessionDishes: (eventId: string, sessionId: string, dishIds: string[]) => void;
 
   // Intake actions — refuses dates that overlap a finalized booking
   createEventFromIntake: (newEvent: IntakeData, options?: { openPlanner?: boolean }) => CreateEventResult;
@@ -52,7 +53,7 @@ export function listDates(start: string, end: string): string[] {
   return dates;
 }
 
-/** One lunch and one dinner per event day, so every day of a multi-day booking is planned and calculated. */
+/** One Breakfast, Lunch and Dinner per event day, so every meal on every day is planned and calculated. */
 function buildSessions(eventId: string, data: IntakeData): MealSession[] {
   const adults = Math.round(data.totalGuestCount * 0.9);
   const children = data.totalGuestCount - adults;
@@ -60,6 +61,15 @@ function buildSessions(eventId: string, data: IntakeData): MealSession[] {
 
   return days.flatMap((date, i) => {
     const day = i + 1;
+    const breakfast: MealSession = {
+      id: `sess-${eventId}-d${day}-breakfast`,
+      date,
+      sessionType: 'breakfast',
+      label: `Day ${day}: Breakfast`,
+      expectedAdults: Math.round(adults * 0.75),
+      expectedChildren: Math.round(children * 0.75),
+      selectedDishIds: day === 1 ? ['dish-banana-chips', 'dish-chutneys'] : [],
+    };
     const lunch: MealSession = {
       id: `sess-${eventId}-d${day}-lunch`,
       date,
@@ -79,8 +89,7 @@ function buildSessions(eventId: string, data: IntakeData): MealSession[] {
       // Starter menu on the first dinner so the KOT has something to show; the chef edits from there
       selectedDishIds: day === 1 ? ['dish-shahi-paneer', 'dish-dal-makhani', 'dish-butter-naan', 'dish-gulab-jamun'] : [],
     };
-    // Single-day events are usually an evening function: dinner only
-    return days.length === 1 ? [dinner] : [lunch, dinner];
+    return [breakfast, lunch, dinner];
   });
 }
 
@@ -119,6 +128,21 @@ export const useChefStore = create<ChefState>((set, get) => ({
                 : [...sess.selectedDishIds, dishId],
             };
           }),
+        };
+      }),
+    }));
+  },
+
+  setSessionDishes: (eventId, sessionId, dishIds) => {
+    const unique = Array.from(new Set(dishIds));
+    set((state) => ({
+      events: state.events.map((evt) => {
+        if (evt.id !== eventId) return evt;
+        return {
+          ...evt,
+          sessions: evt.sessions.map((sess) =>
+            sess.id === sessionId ? { ...sess, selectedDishIds: unique } : sess,
+          ),
         };
       }),
     }));
