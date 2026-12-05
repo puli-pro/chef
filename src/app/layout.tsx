@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { MotionProvider } from '@/components/ui/motion-provider';
+import { OfflineGuard } from '@/components/fallback/offline-guard';
 
 // Display: Fraunces, a soft high-contrast serif with optical sizing (headings, month titles, names).
 const display = Fraunces({
@@ -41,7 +42,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body className="antialiased font-sans">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <OfflineGuard>{children}</OfflineGuard>
+        </MotionProvider>
       </body>
     </html>
   );

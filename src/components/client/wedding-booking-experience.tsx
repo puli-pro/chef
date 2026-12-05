@@ -27,7 +27,7 @@ export function WeddingBookingExperience() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-20 pb-32 pt-1 sm:space-y-28">
       <HeroStage order={order} onPlan={plan} onBelt={() => toId('feast-belt')} />
-      <div id="feast-belt" className="scroll-mt-6"><FeastBelt order={order} /></div>
+      <div id="feast-belt" className="scroll-mt-6"><FeastBelt order={order} onPlan={plan} /></div>
       <KitchenDiary order={order} />
       <PromisePass />
       <MenuCard />

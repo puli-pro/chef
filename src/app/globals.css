@@ -115,6 +115,21 @@
     --color-diet-veg: var(--status-vacant);
     --color-diet-nonveg: var(--signal);
     --color-diet-jain: var(--accent);
+
+    /* ── 21st.dev / shadcn semantic tokens (mapped to CHEF-OS) ── */
+    --color-background: var(--bg-surface);
+    --color-foreground: var(--text-strong);
+    --color-card: var(--bg-raised);
+    --color-card-foreground: var(--text-strong);
+    --color-muted: var(--bg-sunken);
+    --color-muted-foreground: var(--text-muted);
+    --color-border: var(--line-default);
+    --color-ring: var(--focus);
+    --chart-1: var(--signal);
+    --chart-2: var(--accent-strong);
+    --chart-3: var(--brand);
+    --chart-4: var(--accent-ink);
+    --chart-5: var(--status-vacant);
   }
 
   * {

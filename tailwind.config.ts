@@ -61,6 +61,27 @@ const config: Config = {
         "status-booked": { DEFAULT: "var(--status-booked)", soft: "var(--status-booked-soft)", ink: "var(--status-booked-ink)" },
         "status-done": { DEFAULT: "var(--status-done)", soft: "var(--status-done-soft)" },
 
+        // shadcn / 21st.dev compatible semantic tokens
+        background: "var(--color-background)",
+        foreground: "var(--color-foreground)",
+        card: {
+          DEFAULT: "var(--color-card)",
+          foreground: "var(--color-card-foreground)",
+        },
+        muted: {
+          DEFAULT: "var(--color-muted)",
+          foreground: "var(--color-muted-foreground)",
+        },
+        border: "var(--color-border)",
+        ring: "var(--color-ring)",
+        chart: {
+          1: "var(--chart-1)",
+          2: "var(--chart-2)",
+          3: "var(--chart-3)",
+          4: "var(--chart-4)",
+          5: "var(--chart-5)",
+        },
+
         // Legacy aliases
         ink: {
           DEFAULT: "var(--ink)",
