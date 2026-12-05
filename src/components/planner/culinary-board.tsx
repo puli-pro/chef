@@ -8,7 +8,7 @@ import { MealSession, MealSessionType } from '@/types/catering';
 import { soundEngine } from '@/lib/sound';
 import { ScriptNote } from '@/components/calendar/calendar-visuals';
 import { formatRange } from '@/components/calendar/calendar-dates';
-import { inputClass } from '@/components/intake/intake-field';
+import { BookingPicker } from './booking-picker';
 import { BananaLeafPlatter } from './banana-leaf-platter';
 import { DishConveyor } from './dish-conveyor';
 import { LiveKot } from './live-kot';
@@ -225,26 +225,11 @@ export function CulinaryBoard() {
           )}
         </div>
 
-        <div className="w-full sm:w-auto sm:min-w-[290px]">
-          <label htmlFor="planner-event-select" className="sr-only">
-            Selected booking
-          </label>
-          <select
-            id="planner-event-select"
-            value={currentEvent?.id}
-            onChange={(e) => {
-              soundEngine.playClick();
-              setActiveEventId(e.target.value);
-            }}
-            className={inputClass}
-          >
-            {events.map((evt) => (
-              <option key={evt.id} value={evt.id}>
-                {evt.eventName} ({evt.startDate})
-              </option>
-            ))}
-          </select>
-        </div>
+        <BookingPicker
+          events={events}
+          currentEvent={currentEvent}
+          onSelect={setActiveEventId}
+        />
       </header>
 
       {/* Top Navigation Row: Event Days (Left) + Dish/Platter Toggle (Right) */}
