@@ -106,11 +106,15 @@ export function suggestVenues(query: string, limit = 6): PlaceSuggestion[] {
   return out.sort((a, b) => b.s - a.s || a.title.localeCompare(b.title)).slice(0, limit).map(({ s: _s, ...p }) => p);
 }
 
+/** The city named in an address along with its coordinates, if it is one we know. */
+export function detectCityLocation(address: string): { city: string; state: string; lat: number; lon: number } | null {
+  const a = clean(address);
+  return CITIES.find((c) => a.includes(clean(c.city))) ?? null;
+}
+
 /** The city named in an address, if it is one we know. */
 export function detectCity(address: string): string | null {
-  const a = clean(address);
-  const hit = CITIES.find((c) => a.includes(clean(c.city)));
-  return hit?.city ?? null;
+  return detectCityLocation(address)?.city ?? null;
 }
 
 /** Landmark ideas that help a delivery truck, tuned to the city when we recognise it. */

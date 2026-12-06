@@ -30,9 +30,13 @@ interface ChefState {
   activeSessionId: string;
   setActiveSessionId: (id: string) => void;
 
-  // Planner actions
+  // Planner & Route actions
   toggleDishInSession: (eventId: string, sessionId: string, dishId: string) => void;
   setSessionDishes: (eventId: string, sessionId: string, dishIds: string[]) => void;
+  updateEventLogistics: (
+    eventId: string,
+    patch: Partial<Pick<CateringEvent, 'macroRouteCorridor' | 'bypassTown' | 'venueAddress' | 'venueLandmark'>>,
+  ) => void;
 
   // Intake actions — refuses dates that overlap a finalized booking
   createEventFromIntake: (newEvent: IntakeData, options?: { openPlanner?: boolean }) => CreateEventResult;
@@ -145,6 +149,12 @@ export const useChefStore = create<ChefState>((set, get) => ({
           ),
         };
       }),
+    }));
+  },
+
+  updateEventLogistics: (eventId, patch) => {
+    set((state) => ({
+      events: state.events.map((evt) => (evt.id === eventId ? { ...evt, ...patch } : evt)),
     }));
   },
 

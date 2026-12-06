@@ -2,6 +2,12 @@ import React from 'react';
 import Image from 'next/image';
 import type { HomeDish } from './food-photos';
 
+export interface PlatePhotoSource {
+  photo: string;
+  pos?: string;
+  zoom?: number;
+}
+
 /**
  * A dish photograph, cropped round and framed like a plate lifted off the table:
  * a white ceramic rim, a soft shadow, a light grade so photos from different cameras sit together,
@@ -10,13 +16,15 @@ import type { HomeDish } from './food-photos';
 export function FoodPlate({
   dish, sizes, priority = false, rim = 6, className = '',
 }: {
-  dish: HomeDish;
+  dish: HomeDish | PlatePhotoSource;
   sizes: string;
   priority?: boolean;
   /** Width of the white ceramic rim in px */
   rim?: number;
   className?: string;
 }) {
+  const pos = dish.pos ?? '50% 50%';
+  const zoom = dish.zoom ?? 1.08;
   return (
     <span
       className={`relative block aspect-square rounded-full bg-[var(--bg-raised)] ${className}`}
@@ -35,8 +43,8 @@ export function FoodPlate({
           draggable={false}
           className="select-none object-cover"
           style={{
-            objectPosition: dish.pos,
-            transform: `scale(${dish.zoom})`,
+            objectPosition: pos,
+            transform: `scale(${zoom})`,
             filter: 'saturate(1.1) contrast(1.05) brightness(1.02)',
           }}
         />

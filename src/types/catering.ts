@@ -6,6 +6,7 @@ export type MealSessionType = 'breakfast' | 'lunch' | 'high_tea_snacks' | 'dinne
 
 export type CourseCategory =
   | 'welcome_drink'
+  | 'tiffin'
   | 'appetizer'
   | 'main_curry'
   | 'dal_lentils'
@@ -66,6 +67,9 @@ export interface Dish {
   ratePerGuest?: number; // per pax wedding pricing
   ingredients: DishIngredient[];
   description?: string;
+  photo?: string;
+  photoPos?: string;
+  photoZoom?: number;
   icon?: string;
   leafPlacement?:
     | 'top_left'

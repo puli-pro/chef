@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Dish } from '@/types/catering';
 import { MASTER_DISHES } from '@/lib/mock-data';
-import { HOME_DISHES, type HomeDish } from '@/components/booking/food-photos';
 import { FoodPlate } from '@/components/booking/food-plate';
 import { soundEngine } from '@/lib/sound';
-import { Check, Crown, Flame, Leaf, Plus, Sparkles, Trash2, Utensils } from 'lucide-react';
+import { Crown, Leaf, Plus, Sparkles, Trash2, Utensils, X } from 'lucide-react';
 
 export type PlatterType = 'banana_leaf' | 'brass_thali' | 'silver_platter';
 
@@ -18,14 +17,48 @@ interface BananaLeafPlatterProps {
   expectedGuests?: number;
 }
 
-const PHOTO_MAP: Record<string, HomeDish | undefined> = {
-  'dish-biryani': HOME_DISHES.find((d) => d.id === 'biryani'),
-  'dish-dal-makhani': HOME_DISHES.find((d) => d.id === 'dal-makhani'),
-  'dish-shahi-paneer': HOME_DISHES.find((d) => d.id === 'shahi-paneer'),
-  'dish-butter-naan': HOME_DISHES.find((d) => d.id === 'butter-naan'),
-  'dish-paneer-tikka': HOME_DISHES.find((d) => d.id === 'paneer-tikka'),
-  'dish-gulab-jamun': HOME_DISHES.find((d) => d.id === 'gulab-jamun'),
-};
+/** Coordinates arranged nicely around the leaf or circular thali without overlapping labels. */
+function distributeSlots(dishes: Dish[], type: PlatterType): { dish: Dish; left: string; top: string }[] {
+  const leafZones: Record<NonNullable<Dish['leafPlacement']>, [number, number]> = {
+    top_left: [20, 24],
+    top_far_left: [13, 48],
+    top_center: [46, 20],
+    top_right: [72, 24],
+    center: [48, 56],
+    bottom_left: [24, 73],
+    bottom_center: [50, 79],
+    bottom_right: [76, 65],
+    side: [85, 42],
+  };
+
+  const thaliZones: Record<NonNullable<Dish['leafPlacement']>, [number, number]> = {
+    top_left: [27, 25],
+    top_far_left: [18, 48],
+    top_center: [50, 18],
+    top_right: [73, 25],
+    center: [50, 52],
+    bottom_left: [27, 72],
+    bottom_center: [50, 81],
+    bottom_right: [73, 72],
+    side: [82, 48],
+  };
+
+  const base = type === 'banana_leaf' ? leafZones : thaliZones;
+  const zoneCounts = new Map<string, number>();
+
+  return dishes.map((dish) => {
+    const zone = dish.leafPlacement ?? 'center';
+    const occ = zoneCounts.get(zone) ?? 0;
+    zoneCounts.set(zone, occ + 1);
+    const [bx, by] = base[zone];
+    // Gently fan out extra items sharing the same zone so multiple dishes stay tappable
+    const angle = (occ * 135 * Math.PI) / 180;
+    const radius = occ === 0 ? 0 : 9 + occ * 3;
+    const x = Math.min(88, Math.max(12, bx + Math.cos(angle) * radius));
+    const y = Math.min(84, Math.max(16, by + Math.sin(angle) * radius * 0.8));
+    return { dish, left: `${x.toFixed(1)}%`, top: `${y.toFixed(1)}%` };
+  });
+}
 
 export function BananaLeafPlatter({
   selectedDishIds,
@@ -34,56 +67,20 @@ export function BananaLeafPlatter({
 }: BananaLeafPlatterProps) {
   const [platterType, setPlatterType] = useState<PlatterType>('banana_leaf');
 
-  const selectedDishes = MASTER_DISHES.filter((d) => selectedDishIds.includes(d.id));
+  const selectedDishes = useMemo(
+    () => MASTER_DISHES.filter((d) => selectedDishIds.includes(d.id)),
+    [selectedDishIds],
+  );
 
-  const getCoordinates = (placement: Dish['leafPlacement'], type: PlatterType) => {
-    if (type === 'banana_leaf') {
-      switch (placement) {
-        case 'top_left':
-          return { left: '19%', top: '25%' };
-        case 'top_far_left':
-          return { left: '12%', top: '48%' };
-        case 'top_center':
-          return { left: '44%', top: '22%' };
-        case 'top_right':
-          return { left: '72%', top: '24%' };
-        case 'center':
-          return { left: '48%', top: '56%' };
-        case 'bottom_left':
-          return { left: '24%', top: '72%' };
-        case 'bottom_center':
-          return { left: '52%', top: '78%' };
-        case 'bottom_right':
-          return { left: '76%', top: '65%' };
-        case 'side':
-          return { left: '84%', top: '42%' };
-        default:
-          return { left: '50%', top: '50%' };
-      }
-    }
-    switch (placement) {
-      case 'top_left':
-        return { left: '26%', top: '24%' };
-      case 'top_far_left':
-        return { left: '18%', top: '46%' };
-      case 'top_center':
-        return { left: '50%', top: '17%' };
-      case 'top_right':
-        return { left: '74%', top: '24%' };
-      case 'center':
-        return { left: '50%', top: '52%' };
-      case 'bottom_left':
-        return { left: '27%', top: '68%' };
-      case 'bottom_center':
-        return { left: '50%', top: '80%' };
-      case 'bottom_right':
-        return { left: '74%', top: '66%' };
-      case 'side':
-        return { left: '82%', top: '46%' };
-      default:
-        return { left: '50%', top: '50%' };
-    }
-  };
+  const platedItems = useMemo(
+    () => distributeSlots(selectedDishes, platterType),
+    [selectedDishes, platterType],
+  );
+
+  const quickAddDishes = useMemo(
+    () => MASTER_DISHES.filter((d) => !selectedDishIds.includes(d.id)).slice(0, 8),
+    [selectedDishIds],
+  );
 
   return (
     <div className="flex w-full flex-col items-center select-none">
@@ -124,7 +121,7 @@ export function BananaLeafPlatter({
 
         <div className="flex items-center gap-3">
           <span className="rounded-lg border border-[var(--line-default)] bg-[var(--bg-raised)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-strong)]">
-            {selectedDishes.length} / {MASTER_DISHES.length} plated
+            {selectedDishes.length} plated
           </span>
           {selectedDishes.length > 0 && onClearAll && (
             <button
@@ -143,7 +140,7 @@ export function BananaLeafPlatter({
       </div>
 
       {/* Platter Surface Stage */}
-      <div className="relative flex w-full items-center justify-center overflow-hidden rounded-2xl border border-[var(--line-default)] bg-[var(--bg-sunken)]/55 py-4">
+      <div className="relative flex w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-[var(--line-default)] bg-[var(--bg-sunken)]/55 py-4">
         {platterType === 'banana_leaf' && (
           <div className="relative flex aspect-[16/9] min-h-[340px] w-full max-w-[760px] items-center justify-center sm:min-h-[420px]">
             <svg
@@ -205,110 +202,46 @@ export function BananaLeafPlatter({
               </text>
             </svg>
 
-            {MASTER_DISHES.map((dish) => {
-              const isSelected = selectedDishIds.includes(dish.id);
-              const pos = getCoordinates(dish.leafPlacement, 'banana_leaf');
-              return (
-                <button
-                  key={dish.id}
-                  type="button"
-                  style={{ position: 'absolute', left: pos.left, top: pos.top, transform: 'translate(-50%, -50%)' }}
-                  onClick={() => onToggleDish(dish.id)}
-                  className={`group cursor-pointer transition-all duration-200 ${
-                    isSelected ? 'z-20 scale-100' : 'z-10 scale-90 opacity-45 hover:opacity-85'
-                  }`}
-                >
-                  {isSelected ? (
-                    <div className="relative flex flex-col items-center animate-drop-food">
-                      {dish.dishGraphic?.type === 'heap' && (
-                        <div className="relative flex h-20 w-20 items-center justify-center rounded-full shadow-2xl sm:h-24 sm:w-24">
-                          <div
-                            className="relative h-full w-full overflow-hidden rounded-full shadow-lg"
-                            style={{ background: 'radial-gradient(circle at 45% 45%, #fde047 0%, #eab308 55%, #ca8a04 100%)' }}
-                          >
-                            <span className="absolute left-5 top-4 h-1 w-4 rotate-12 rounded-full bg-[#451a03]" />
-                            <span className="absolute bottom-5 right-5 h-1 w-5 -rotate-12 rounded-full bg-[#451a03]" />
-                            <span className="absolute right-5 top-5 h-2 w-3 rounded-full border border-amber-300 bg-amber-100" />
-                          </div>
-                        </div>
-                      )}
-                      {dish.id === 'dish-dal-makhani' && (
-                        <div
-                          className="relative flex h-16 w-20 items-center justify-center rounded-[45%_55%_65%_35%] shadow-xl sm:h-20 sm:w-24"
-                          style={{ background: 'radial-gradient(circle at 45% 40%, #522510 0%, #301407 65%, #190a03 100%)' }}
-                        >
-                          <div className="h-5 w-5 rounded-full border border-amber-200 bg-gradient-to-br from-white via-amber-50 to-amber-100 shadow-md animate-butter-melt" />
-                        </div>
-                      )}
-                      {dish.id === 'dish-shahi-paneer' && (
-                        <div
-                          className="relative flex h-16 w-20 items-center justify-center rounded-[50%_40%_60%_45%] p-1.5 shadow-xl sm:h-20 sm:w-24"
-                          style={{ background: 'radial-gradient(circle at 40% 35%, #ea580c 0%, #c2410c 60%, #7c2d12 100%)' }}
-                        >
-                          <div className="flex items-center gap-1">
-                            <span className="h-3.5 w-3.5 -rotate-6 rounded-sm border-t border-amber-300 bg-white shadow-md" />
-                            <span className="h-3.5 w-3.5 rotate-12 rounded-sm border-t border-amber-300 bg-white shadow-md" />
-                          </div>
-                        </div>
-                      )}
-                      {dish.dishGraphic?.type === 'bread' && (
-                        <div
-                          className="relative h-16 w-20 rounded-[30%_70%_50%_50%] border border-amber-400/40 shadow-xl sm:h-20 sm:w-24"
-                          style={{ background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #d97706 100%)' }}
-                        >
-                          <span className="absolute left-4 top-3 h-1.5 w-2.5 rounded-full bg-[#451a03] opacity-80" />
-                          <span className="absolute bottom-4 right-5 h-2 w-3 rounded-full bg-[#451a03] opacity-80" />
-                        </div>
-                      )}
-                      {dish.dishGraphic?.type === 'sweet' && (
-                        <div className="flex items-center justify-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/20 p-1.5">
-                          <div className="h-5 w-5 rounded-full border border-amber-900 bg-gradient-to-br from-[#78350f] via-[#451a03] to-[#290e02] shadow-md" />
-                          <div className="h-5 w-5 rounded-full border border-amber-900 bg-gradient-to-br from-[#78350f] via-[#451a03] to-[#290e02] shadow-md" />
-                        </div>
-                      )}
-                      {dish.id === 'dish-paneer-tikka' && (
-                        <div className="flex items-center gap-1 rounded-xl border border-amber-900/30 bg-amber-950/40 p-1 shadow-md">
-                          <div className="h-4 w-4 rounded-sm bg-red-600 shadow-sm" />
-                          <div className="h-3.5 w-3.5 rounded-sm bg-emerald-600" />
-                          <div className="h-4 w-4 rounded-sm bg-red-600 shadow-sm" />
-                        </div>
-                      )}
-                      {dish.dishGraphic?.type === 'crisp' && (
-                        <div
-                          className="h-14 w-14 rounded-full border border-yellow-500/50 shadow-md sm:h-16 sm:w-16"
-                          style={{ background: 'radial-gradient(circle at 45% 45%, #fef08a 0%, #facc15 65%, #ca8a04 100%)' }}
-                        />
-                      )}
-                      {dish.dishGraphic?.type === 'chutney' && (
-                        <div className="flex items-center gap-1">
-                          <div className="h-5 w-5 rounded-full bg-emerald-600 shadow-sm" />
-                          <div className="h-5 w-5 rounded-full bg-amber-500 shadow-sm" />
-                        </div>
-                      )}
-                      {dish.dishGraphic?.type === 'drizzle' && (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-300 bg-amber-400/90 text-amber-950 shadow-md">
-                          <Flame className="h-5 w-5" />
-                        </span>
-                      )}
-
-                      <div className="mt-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-[#4ade80] bg-[#0a1f10]/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-                        <Check className="h-2.5 w-2.5 text-[#4ade80]" />
-                        <span>{dish.name}</span>
-                      </div>
-                    </div>
+            {platedItems.map(({ dish, left, top }) => (
+              <button
+                key={dish.id}
+                type="button"
+                style={{ position: 'absolute', left, top, transform: 'translate(-50%, -50%)' }}
+                onClick={() => onToggleDish(dish.id)}
+                title={`Remove ${dish.name}`}
+                className="group z-20 cursor-pointer transition-transform duration-150 hover:scale-105"
+              >
+                <div className="flex flex-col items-center animate-drop-food">
+                  {dish.photo ? (
+                    <FoodPlate
+                      dish={{ photo: dish.photo, pos: dish.photoPos, zoom: dish.photoZoom }}
+                      sizes="88px"
+                      rim={3}
+                      className="w-16 sm:w-[88px]"
+                    />
                   ) : (
-                    <div className="flex flex-col items-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-white/65 bg-black/20 text-white hover:bg-black/35 sm:h-14 sm:w-14">
-                        <Plus className="h-4 w-4" />
-                      </div>
-                      <span className="mt-1 whitespace-nowrap rounded-md bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">
-                        {dish.name}
-                      </span>
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 text-white shadow-xl"
+                      style={{ backgroundColor: dish.dishGraphic?.color || '#b4781e' }}
+                    >
+                      <Utensils className="h-5 w-5" />
                     </div>
                   )}
-                </button>
-              );
-            })}
+                  <div className="mt-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-[#4ade80] bg-[#0a1f10]/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                    <span>{dish.name}</span>
+                    <X className="h-2.5 w-2.5 text-white/75 group-hover:text-red-300" />
+                  </div>
+                </div>
+              </button>
+            ))}
+
+            {selectedDishes.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <p className="rounded-xl bg-[#0a1f10]/80 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+                  Select dishes from Dish menu or tap quick-add below to plate this banana leaf
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -349,52 +282,71 @@ export function BananaLeafPlatter({
               )}
             </svg>
 
-            {MASTER_DISHES.map((dish) => {
-              const isSelected = selectedDishIds.includes(dish.id);
-              const pos = getCoordinates(dish.leafPlacement, platterType);
-              const photoDish = PHOTO_MAP[dish.id];
-
-              return (
-                <button
-                  key={dish.id}
-                  type="button"
-                  style={{ position: 'absolute', left: pos.left, top: pos.top, transform: 'translate(-50%, -50%)' }}
-                  onClick={() => onToggleDish(dish.id)}
-                  className={`group cursor-pointer transition-all duration-200 ${
-                    isSelected ? 'z-20 scale-100' : 'z-10 scale-90 opacity-50 hover:opacity-90'
-                  }`}
-                >
-                  {isSelected ? (
-                    <div className="flex flex-col items-center animate-drop-food">
-                      {photoDish ? (
-                        <FoodPlate dish={photoDish} sizes="72px" rim={3} className="w-16 sm:w-[72px]" />
-                      ) : (
-                        <div
-                          className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/80 text-white shadow-xl"
-                          style={{ backgroundColor: dish.dishGraphic?.color || '#b4781e' }}
-                        >
-                          <Utensils className="h-5 w-5" />
-                        </div>
-                      )}
-                      <span className="mt-1 whitespace-nowrap rounded-full bg-[var(--ink)]/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                        {dish.name}
-                      </span>
-                    </div>
+            {platedItems.map(({ dish, left, top }) => (
+              <button
+                key={dish.id}
+                type="button"
+                style={{ position: 'absolute', left, top, transform: 'translate(-50%, -50%)' }}
+                onClick={() => onToggleDish(dish.id)}
+                title={`Remove ${dish.name}`}
+                className="group z-20 cursor-pointer transition-transform duration-150 hover:scale-105"
+              >
+                <div className="flex flex-col items-center animate-drop-food">
+                  {dish.photo ? (
+                    <FoodPlate
+                      dish={{ photo: dish.photo, pos: dish.photoPos, zoom: dish.photoZoom }}
+                      sizes="88px"
+                      rim={3}
+                      className="w-16 sm:w-[88px]"
+                    />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-white/60 bg-black/20 text-white">
-                      <Plus className="h-4 w-4" />
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/80 text-white shadow-xl"
+                      style={{ backgroundColor: dish.dishGraphic?.color || '#b4781e' }}
+                    >
+                      <Utensils className="h-5 w-5" />
                     </div>
                   )}
-                </button>
-              );
-            })}
+                  <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--ink)]/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                    <span>{dish.name}</span>
+                    <X className="h-2.5 w-2.5 text-white/75" />
+                  </span>
+                </div>
+              </button>
+            ))}
+
+            {selectedDishes.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center">
+                <p className="rounded-xl bg-[var(--ink)]/80 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+                  Tap quick-add below or switch to Dish menu to plate this thali
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <p className="mt-2.5 text-center text-xs text-[var(--text-muted)]">
-        Tap any spot on the {platterType.replace('_', ' ')} to add or remove dishes from this meal.
-      </p>
+      {/* Quick-add tray for convenient platter building */}
+      {quickAddDishes.length > 0 && (
+        <div className="mt-3 w-full">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Quick add to platter
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {quickAddDishes.map((dish) => (
+              <button
+                key={dish.id}
+                type="button"
+                onClick={() => onToggleDish(dish.id)}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border-2 border-[var(--line-default)] bg-[var(--bg-raised)] px-2.5 text-xs font-semibold text-[var(--text-strong)] transition-colors hover:border-[var(--brand-mid)] hover:bg-[var(--brand-soft)]"
+              >
+                <Plus className="h-3.5 w-3.5 text-[var(--brand)]" />
+                <span>{dish.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -71,7 +71,7 @@ export const HOME_DISHES: HomeDish[] = [
     tag: 'Hot off the grill', rate: 110, tint: 'color-mix(in srgb, var(--signal) 24%, var(--bg-canvas))', zoom: 1.08, pos: '50% 50%', ring: 'bread',
   },
   {
-    id: 'gulab-jamun', photo: '/images/food/gulab-jamun.jpg', lead: 'Angoori', main: 'Gulab Jamun', name: 'Angoori Gulab Jamun', local: 'अंगूरी गुलाब जामुन',
+    id: 'gulab-jamun', photo: '/images/food/gulab jamun.jpg', lead: 'Angoori', main: 'Gulab Jamun', name: 'Angoori Gulab Jamun', local: 'अंगूरी गुलाब जामुन',
     course: 'Mithai', blurb: 'Soft mawa dumplings fried golden and soaked in cardamom syrup, served warm.',
     tag: 'Served warm', rate: 60, tint: 'color-mix(in srgb, var(--accent) 52%, var(--bg-canvas))', zoom: 1.22, pos: '50% 62%', ring: 'sweet',
   },

@@ -457,3 +457,26 @@ https://21st.dev/@dhxwhy/components/sushi-conveyor-menu
 https://21st.dev/@clevision/components/shadcn-studio-hero-section-41 
 
 https://sl.bing.net/i7Dqhykxefs
+
+
+Tiffins : Idly , Dosa , Pulihora , Pongal voda , Borugulu - Bajji , Upma , Tamotabad , 
+
+Lunch - Rice , Dal, Rasam , Sambar , Curd , Chips , Vegatable Briyani , colour rice , Rumal Roti - Panieer ,   
+
+Sweets - (Laadu , Double meta , )
+
+Night - 
+
+Breakfast & Tiffins -  Idly , Dosa , Pulihora , Pongal voda , Borugulu - Bajji , Upma , Tamota bath , Pesarattu , Kobbari Annam
+
+Cur
+
+Traditional Andhra Rice
+
+Evening Snacks
+
+Chutneys & Accompaniments
+
+Special Breakfast Combos
+
+Beverages
