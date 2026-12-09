@@ -345,7 +345,7 @@ export function CulinaryBoard() {
             )}
             <span className="relative inline-flex items-center gap-2">
               <Leaf className="h-4 w-4" aria-hidden />
-              <span>Platter preview</span>
+              <span>Serve on leaf</span>
             </span>
           </button>
         </div>
